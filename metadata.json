@@ -1,0 +1,6 @@
+{
+  "name": "EntryPro — Lifting Equipment Register",
+  "description": "Field-ready lifting equipment manifest register for logging work orders, tracking facility receipts, and exporting Excel or PDF compliance reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

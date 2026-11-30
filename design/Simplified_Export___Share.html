@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "inverse-primary": "#b6c4ff", "inverse-surface": "#213145", "surface-variant": "#d3e4fe", "primary-fixed": "#dce1ff", "surface-container-high": "#dce9ff", "surface-tint": "#4059aa", "on-secondary-fixed-variant": "#653e00", "secondary-fixed": "#ffddb8", "on-error-container": "#93000a", "inverse-on-surface": "#eaf1ff", "on-primary-container": "#90a8ff", "outline-variant": "#c5c5d3", "surface-container-highest": "#d3e4fe", "on-background": "#0b1c30", "error": "#ba1a1a", "error-container": "#ffdad6", "surface-container-low": "#eff4ff", "tertiary": "#00311f", "tertiary-container": "#004a31", "surface": "#f8f9ff", "on-tertiary-fixed": "#002113", "secondary": "#855300", "on-primary-fixed-variant": "#264191", "on-surface": "#0b1c30", "on-secondary": "#ffffff", "on-primary": "#ffffff", "on-error": "#ffffff", "primary": "#00236f", "secondary-fixed-dim": "#ffb95f", "tertiary-fixed-dim": "#4edea3", "tertiary-fixed": "#6ffbbe", "on-tertiary": "#ffffff", "surface-dim": "#cbdbf5", "on-tertiary-container": "#27c38a", "primary-fixed-dim": "#b6c4ff", "secondary-container": "#fea619", "on-tertiary-fixed-variant": "#005236", "on-primary-fixed": "#00164e", "surface-container": "#e5eeff", "outline": "#757682", "on-surface-variant": "#444651", "surface-container-lowest": "#ffffff", "on-secondary-fixed": "#2a1700", "primary-container": "#1e3a8a", "surface-bright": "#f8f9ff", "on-secondary-container": "#684000", "background": "#f8f9ff" }, "borderRadius": { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" }, "spacing": { "gutter-tablet": "1rem", "space-lg": "1rem", "space-md": "0.75rem", "margin-tablet": "1.5rem", "margin": "1rem", "space-xl": "1.5rem", "space-xs": "0.25rem", "gutter": "0.75rem", "space-sm": "0.5rem" }, "fontFamily": { "headline-lg": ["Inter"], "label-lg": ["Inter"], "headline-lg-mobile": ["Inter"], "data-mono": ["JetBrains Mono"], "display": ["Inter"], "headline-sm": ["Inter"], "body-sm": ["Inter"], "label-md": ["Inter"], "label-sm": ["Inter"], "headline-md": ["Inter"], "body-md": ["Inter"], "body-lg": ["Inter"] }, "fontSize": { "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700"}], "label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600"}], "headline-lg-mobile": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700"}], "data-mono": ["13px", {"lineHeight": "18px", "letterSpacing": "-0.01em", "fontWeight": "500"}], "display": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}], "headline-sm": ["16px", {"lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "600"}], "body-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "400"}], "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600"}], "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "700"}], "headline-md": ["18px", {"lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600"}], "body-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400"}], "body-lg": ["16px", {"lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "400"}] } } } }</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><img alt="EntryPro App Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrA6APBBXlMVGCM8C8esQ6S-UtBYf0Mvj-RpYSVYkV5c-FKX2_NcrxQ4Vgf9mW6OhedYAKTc9n6xzODdCuUFqK2PiOWZuy9shvnyP0z68py8i5cqbzw_s6Di7WCJV7XjLyrENjyB-TAqSJyAXMSoDj_DXcn7RJq5Re3BWvZfEgn-sIpOUbVlVrK6RlFv4PU2mWxtG_ZaUxgA4GnR9fpYXSKVQ_8LZZrXFTEEhOoeqefZ"/><div class="flex flex-col min-w-0"><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-primary tracking-tight truncate">EntryPro</span><span class="font-label-sm text-label-sm text-on-surface-variant truncate">• Export &amp; Share</span></div><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-on-tertiary-container animate-pulse"></span><span class="font-label-sm text-label-sm text-tertiary-container font-semibold uppercase tracking-wider">Live Cloud Sync / Online</span></div></div></div><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-24 bg-surface min-h-screen"><div class="flex flex-col w-full pb-8"><!-- Header Section -->
+<div class="px-margin pt-4 pb-2">
+<div class="bg-surface-container rounded-xl p-space-md shadow-sm flex flex-col gap-1">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[24px]">ios_share</span>
+<h1 class="font-headline-lg-mobile text-headline-lg-mobile text-primary tracking-tight font-bold">Export &amp; Share Register</h1>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+      Download your lifting equipment register or send it directly.
+    </p>
+<div class="mt-2 flex items-center gap-2">
+<span class="inline-flex items-center gap-1.5 bg-surface-container-lowest px-2.5 py-1 rounded-full text-label-sm font-semibold text-primary shadow-sm">
+<span class="w-2 h-2 rounded-full bg-on-tertiary-container"></span>
+        142 records ready to export
+      </span>
+</div>
+</div>
+</div>
+<div class="px-margin flex flex-col gap-space-lg mt-2">
+<!-- Section 1: Download Register -->
+<section class="flex flex-col gap-space-sm">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">Download Register</h2>
+<div class="flex flex-col gap-space-sm">
+<!-- Download Excel Option -->
+<button class="w-full bg-surface-container-lowest hover:bg-surface-container-low active:scale-[0.99] transition-all rounded-xl p-space-md shadow-sm flex items-center justify-between text-left border border-transparent hover:border-surface-variant" type="button">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-12 h-12 rounded-xl bg-tertiary-container flex items-center justify-center text-on-tertiary shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[26px]">table_view</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Download Excel (.xlsx)</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Complete spreadsheet table with all records</span>
+</div>
+</div>
+<div class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center shrink-0 text-primary ml-2">
+<span class="material-symbols-outlined text-[20px]">download</span>
+</div>
+</button>
+<!-- Download PDF Option -->
+<button class="w-full bg-surface-container-lowest hover:bg-surface-container-low active:scale-[0.99] transition-all rounded-xl p-space-md shadow-sm flex items-center justify-between text-left border border-transparent hover:border-surface-variant" type="button">
+<div class="flex items-center gap-space-sm min-w-0">
+<div class="w-12 h-12 rounded-xl bg-error-container flex items-center justify-center text-on-error-container shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[26px]">picture_as_pdf</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Download PDF (.pdf)</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">Printable document report</span>
+</div>
+</div>
+<div class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center shrink-0 text-primary ml-2">
+<span class="material-symbols-outlined text-[20px]">download</span>
+</div>
+</button>
+</div>
+</section>
+<!-- Section 2: Share Instantly -->
+<section class="flex flex-col gap-space-sm">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">Share Instantly</h2>
+<div class="flex flex-col gap-space-sm">
+<!-- WhatsApp Share Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[22px]">chat</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Share via WhatsApp</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Send register directly to WhatsApp contacts or groups</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">RECIPIENT OR GROUP</label>
+<div class="h-12 bg-surface-container-low rounded-lg px-space-md flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">person</span>
+<input class="w-full bg-transparent font-body-md text-body-md text-on-surface focus:outline-none placeholder:text-on-surface-variant" placeholder="Enter phone number or field group" type="text" value="+1 (555) 948-2201 (Platform Ops Lead)"/>
+</div>
+</div>
+<button class="w-full h-12 bg-tertiary-container hover:bg-tertiary active:scale-[0.99] transition-all rounded-lg flex items-center justify-center gap-space-sm text-on-tertiary shadow-md mt-1" type="button">
+<span class="material-symbols-outlined text-[20px]">send</span>
+<span class="font-label-lg text-label-lg font-semibold tracking-wide">Send on WhatsApp</span>
+</button>
+</div>
+<!-- Email Share Card -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center text-primary shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[22px]">mail</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">Share via Email</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Email the complete register report to your team</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant font-medium">RECIPIENT EMAIL</label>
+<div class="h-12 bg-surface-container-low rounded-lg px-space-md flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">mail</span>
+<input class="w-full bg-transparent font-body-md text-body-md text-on-surface focus:outline-none placeholder:text-on-surface-variant" placeholder="Enter recipient email" type="email" value="dispatch@logistics.com"/>
+</div>
+</div>
+<button class="w-full h-12 bg-primary hover:bg-primary-container active:scale-[0.99] transition-all rounded-lg flex items-center justify-center gap-space-sm text-on-primary shadow-md mt-1" type="button">
+<span class="material-symbols-outlined text-[20px]">send</span>
+<span class="font-label-lg text-label-lg font-semibold tracking-wide">Send Email</span>
+</button>
+</div>
+</div>
+</section>
+</div></div>
+<script>
+  let currentFormat = 'xlsx';
+
+  function setExportFormat(format) {
+    currentFormat = format;
+    const cardXlsx = document.getElementById('format-card-xlsx');
+    const cardPdf = document.getElementById('format-card-pdf');
+    const radioXlsx = document.getElementById('radio-xlsx');
+    const radioPdf = document.getElementById('radio-pdf');
+    const downloadLabel = document.getElementById('download-label');
+
+    if (format === 'xlsx') {
+      cardXlsx.classList.add('bg-surface-container-high/40', 'shadow-md');
+      cardPdf.classList.remove('bg-surface-container-high/40', 'shadow-md');
+      
+      radioXlsx.className = 'w-6 h-6 rounded-full bg-primary flex items-center justify-center shrink-0';
+      radioXlsx.innerHTML = '<span class="material-symbols-outlined text-[16px] text-on-primary">check</span>';
+
+      radioPdf.className = 'w-6 h-6 rounded-full bg-surface-container flex items-center justify-center shrink-0';
+      radioPdf.innerHTML = '<span class="material-symbols-outlined text-[16px] text-surface-container">check</span>';
+
+      downloadLabel.innerText = 'Download File (Excel .XLSX - 1.4 MB)';
+    } else {
+      cardPdf.classList.add('bg-surface-container-high/40', 'shadow-md');
+      cardXlsx.classList.remove('bg-surface-container-high/40', 'shadow-md');
+
+      radioPdf.className = 'w-6 h-6 rounded-full bg-primary flex items-center justify-center shrink-0';
+      radioPdf.innerHTML = '<span class="material-symbols-outlined text-[16px] text-on-primary">check</span>';
+
+      radioXlsx.className = 'w-6 h-6 rounded-full bg-surface-container flex items-center justify-center shrink-0';
+      radioXlsx.innerHTML = '<span class="material-symbols-outlined text-[16px] text-surface-container">check</span>';
+
+      downloadLabel.innerText = 'Download File (Audit .PDF - 3.2 MB)';
+    }
+  }
+
+  function selectRecordSegment(mode) {
+    const btnAll = document.getElementById('seg-all');
+    const btnSel = document.getElementById('seg-selected');
+    const btnRange = document.getElementById('seg-range');
+
+    const resetBtn = (btn) => {
+      btn.className = 'segment-btn flex-1 py-2 px-1 text-center rounded-lg font-label-md text-label-md transition-all text-on-surface-variant font-medium hover:text-on-surface';
+    };
+
+    const activeBtn = (btn) => {
+      btn.className = 'segment-btn flex-1 py-2 px-1 text-center rounded-lg font-label-md text-label-md transition-all bg-surface-container-lowest text-primary shadow-sm font-semibold';
+    };
+
+    resetBtn(btnAll);
+    resetBtn(btnSel);
+    resetBtn(btnRange);
+
+    if (mode === 'all') activeBtn(btnAll);
+    if (mode === 'selected') activeBtn(btnSel);
+    if (mode === 'range') activeBtn(btnRange);
+
+    showToast('Scope updated: ' + (mode === 'all' ? '142 current records' : (mode === 'selected' ? '12 hand-picked rows' : 'Custom range selected')));
+  }
+
+  function triggerDownload() {
+    const ext = currentFormat.toUpperCase();
+    showToast('Manifest downloaded as ' + ext + ' to storage');
+  }
+
+  function dispatchShare(channel) {
+    showToast('Dispatched to ' + channel + ' queue');
+  }
+
+  function showToast(message) {
+    const toast = document.getElementById('toast');
+    const text = document.getElementById('toast-text');
+    text.innerText = message;
+    toast.classList.remove('opacity-0', '-translate-y-2');
+    toast.classList.add('opacity-100', 'translate-y-0');
+
+    setTimeout(() => {
+      toast.classList.remove('opacity-100', 'translate-y-0');
+      toast.classList.add('opacity-0', '-translate-y-2');
+    }, 2800);
+  }
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-primary font-bold"><div class="flex justify-around items-center h-16 px-space-xs">
+<a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="equipment" href="#">
+<span class="material-symbols-outlined text-[24px]">handyman</span>
+<span class="font-label-sm text-label-sm mt-0.5">Equipment</span>
+</a>
+<a class="relative flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="register" href="#">
+<div class="relative">
+<span class="material-symbols-outlined text-[24px]">table_chart</span>
+<span class="absolute -top-1 -right-3.5 bg-primary text-on-primary font-data-mono text-[10px] px-1.5 py-0.2 rounded-full font-bold">142</span>
+</div>
+<span class="font-label-sm text-label-sm mt-0.5">Register</span>
+</a>
+<a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-primary font-bold transition-colors" data-path="export-and-share" href="#">
+<span class="material-symbols-outlined text-[24px]">share</span>
+<span class="font-label-sm text-label-sm mt-0.5">Export &amp; Share</span>
+</a>
+<a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="activity" href="#">
+<span class="material-symbols-outlined text-[24px]">check_circle</span>
+<span class="font-label-sm text-label-sm mt-0.5">Activity</span>
+</a>
+</div></nav></body></html>

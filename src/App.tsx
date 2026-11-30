@@ -1,0 +1,378 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityView } from './components/ActivityView';
+import { BottomNav } from './components/BottomNav';
+import { ExportShareView } from './components/ExportShareView';
+import { Header } from './components/Header';
+import { NewEntryView } from './components/NewEntryView';
+import { ProfileModal } from './components/ProfileModal';
+import { RegisterView } from './components/RegisterView';
+import {
+  DEFAULT_PROFILE,
+  INITIAL_ACTIVITY,
+  INITIAL_ENTRIES,
+} from './data/seedData';
+import {
+  ActiveTab,
+  ActivityCategory,
+  ActivityLogItem,
+  EquipmentEntry,
+  InspectorProfile,
+} from './types/register';
+import {
+  buildManifestSummaryText,
+  copyToClipboard,
+  exportEntriesToExcel,
+  exportEntriesToPdf,
+  triggerExternalLink,
+} from './utils/exportUtils';
+
+const STORAGE_KEYS = {
+  ENTRIES: 'entrypro_lifting_entries_v1',
+  ACTIVITY: 'entrypro_lifting_activity_v1',
+  PROFILE: 'entrypro_inspector_profile_v1',
+};
+
+function loadFromStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<ActiveTab>('register');
+  const [entries, setEntries] = useState<EquipmentEntry[]>(() =>
+    loadFromStorage(STORAGE_KEYS.ENTRIES, INITIAL_ENTRIES)
+  );
+  const [activities, setActivities] = useState<ActivityLogItem[]>(() =>
+    loadFromStorage(STORAGE_KEYS.ACTIVITY, INITIAL_ACTIVITY)
+  );
+  const [profile, setProfile] = useState<InspectorProfile>(() =>
+    loadFromStorage(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE)
+  );
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+
+  const [toastMessage, setToastMessage] = useState<string>('');
+  const [toastVisible, setToastVisible] = useState<boolean>(false);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.ENTRIES, JSON.stringify(entries));
+    } catch {
+      // Ignore quota errors if photos exceed storage
+    }
+  }, [entries]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.ACTIVITY, JSON.stringify(activities));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [activities]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [profile]);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    setToastVisible(true);
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastVisible(false);
+    }, 2600);
+  }, []);
+
+  const recordActivity = useCallback(
+    (
+      category: ActivityCategory,
+      title: string,
+      detail: string,
+      workOrderNumber?: string
+    ) => {
+      const now = new Date();
+      const timeLabel = `Today, ${now.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })}`;
+      const item: ActivityLogItem = {
+        id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        category,
+        title,
+        detail,
+        workOrderNumber,
+        timestamp: timeLabel,
+        isoTime: now.toISOString(),
+      };
+      setActivities((prev) => [item, ...prev].slice(0, 60));
+    },
+    []
+  );
+
+  const handleAddEntry = (entry: EquipmentEntry) => {
+    setEntries((prev) => [entry, ...prev]);
+    recordActivity(
+      'entry',
+      'Manifest Entry Logged',
+      `${entry.platform} · ${entry.receivedTo} · ${entry.receivedBy}`,
+      entry.workOrderNumber
+    );
+    showToast(`Saved ${entry.workOrderNumber} to register`);
+  };
+
+  const handleUpdateEntry = (updated: EquipmentEntry) => {
+    setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+    recordActivity(
+      'entry',
+      'Manifest Entry Updated',
+      `${updated.platform} · ${updated.receivedTo} · ${updated.receivedBy}`,
+      updated.workOrderNumber
+    );
+    showToast(`Updated ${updated.workOrderNumber}`);
+  };
+
+  const handleDeleteEntry = (id: string) => {
+    const target = entries.find((e) => e.id === id);
+    setEntries((prev) => prev.filter((e) => e.id !== id));
+    setSelectedIds((prev) => prev.filter((item) => item !== id));
+    if (target) {
+      recordActivity(
+        'entry',
+        'Manifest Entry Removed',
+        `${target.platform} · ${target.receivedTo}`,
+        target.workOrderNumber
+      );
+      showToast(`Removed ${target.workOrderNumber}`);
+    }
+  };
+
+  const handleToggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleSelectAllVisible = (visibleIds: string[]) => {
+    setSelectedIds(visibleIds);
+  };
+
+  const handleClearSelection = () => {
+    setSelectedIds([]);
+  };
+
+  const handleDownloadExcel = (subset: EquipmentEntry[]) => {
+    if (subset.length === 0) {
+      showToast('No records available to export');
+      return;
+    }
+    const filename = exportEntriesToExcel(subset);
+    recordActivity(
+      'export',
+      'Excel Register Exported',
+      `Downloaded ${filename} (${subset.length} ${subset.length === 1 ? 'record' : 'records'})`
+    );
+    showToast(`Downloaded ${filename}`);
+  };
+
+  const handleDownloadPdf = (subset: EquipmentEntry[]) => {
+    if (subset.length === 0) {
+      showToast('No records available to export');
+      return;
+    }
+    const filename = exportEntriesToPdf(subset);
+    recordActivity(
+      'export',
+      'PDF Report Exported',
+      `Downloaded ${filename} (${subset.length} ${subset.length === 1 ? 'record' : 'records'})`
+    );
+    showToast(`Downloaded ${filename}`);
+  };
+
+  const handleShareWhatsApp = async (
+    subset: EquipmentEntry[],
+    recipient = '+1 (555) 948-2201'
+  ) => {
+    if (subset.length === 0) {
+      showToast('No records available to share');
+      return;
+    }
+    const summary = buildManifestSummaryText(subset);
+    await copyToClipboard(summary);
+    const digits = recipient.replace(/[^\d]/g, '');
+    const waUrl = digits
+      ? `https://wa.me/${digits}?text=${encodeURIComponent(summary)}`
+      : `https://wa.me/?text=${encodeURIComponent(summary)}`;
+    triggerExternalLink(waUrl);
+
+    recordActivity(
+      'share',
+      'Register Shared via WhatsApp',
+      `Prepared ${subset.length} ${subset.length === 1 ? 'record' : 'records'} for ${recipient}`,
+      subset.length === 1 ? subset[0].workOrderNumber : undefined
+    );
+    showToast(`WhatsApp summary ready & copied (${subset.length} records)`);
+  };
+
+  const handleShareEmail = async (
+    subset: EquipmentEntry[],
+    recipientEmail = 'dispatch@logistics.com'
+  ) => {
+    if (subset.length === 0) {
+      showToast('No records available to share');
+      return;
+    }
+    const summary = buildManifestSummaryText(subset);
+    await copyToClipboard(summary);
+    const subject = `EntryPro Lifting Equipment Register (${subset.length} records)`;
+    const mailtoUrl = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(
+      subject
+    )}&body=${encodeURIComponent(summary)}`;
+    triggerExternalLink(mailtoUrl);
+
+    recordActivity(
+      'share',
+      'Register Shared via Email',
+      `Prepared report for ${recipientEmail} (${subset.length} records)`,
+      subset.length === 1 ? subset[0].workOrderNumber : undefined
+    );
+    showToast(`Email draft opened & summary copied`);
+  };
+
+  const handleDeleteActivity = (id: string) => {
+    setActivities((prev) => prev.filter((item) => item.id !== id));
+    showToast('Activity entry deleted');
+  };
+
+  const handleClearActivities = (category: 'all' | ActivityCategory = 'all') => {
+    if (category === 'all') {
+      setActivities([]);
+      showToast('All activity history cleared');
+    } else {
+      setActivities((prev) => prev.filter((item) => item.category !== category));
+      showToast(`Cleared ${category} activity history`);
+    }
+  };
+
+  const handleResetDemoData = () => {
+    setEntries(INITIAL_ENTRIES);
+    setActivities(INITIAL_ACTIVITY);
+    setSelectedIds([]);
+    showToast('Sample register records restored');
+  };
+
+  return (
+    <div className="min-h-dvh flex flex-col bg-surface text-on-surface">
+      <Header
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        entryCount={entries.length}
+        profile={profile}
+        onOpenProfile={() => setProfileModalOpen(true)}
+      />
+
+      {/* Interactive Toast Notification Component */}
+      <div
+        role="status"
+        aria-live="polite"
+        className={`no-print fixed top-16 md:top-20 left-1/2 -translate-x-1/2 z-50 transition-all duration-200 ${
+          toastVisible
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 -translate-y-2 pointer-events-none'
+        }`}
+      >
+        <div className="flex items-center gap-2 bg-inverse-surface text-inverse-on-surface px-4 py-2 rounded-full shadow-xl max-w-[90vw]">
+          <span className="material-symbols-outlined text-tertiary-fixed-dim text-[18px] shrink-0">
+            check_circle
+          </span>
+          <span className="text-xs font-medium tracking-wide truncate">{toastMessage}</span>
+        </div>
+      </div>
+
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-14 md:pt-16 pb-20 md:pb-10">
+        {activeTab === 'equipment' && (
+          <NewEntryView
+            profile={profile}
+            onAddEntry={handleAddEntry}
+            onShowToast={showToast}
+            onGoToRegister={() => setActiveTab('register')}
+          />
+        )}
+
+        {activeTab === 'register' && (
+          <RegisterView
+            entries={entries}
+            selectedIds={selectedIds}
+            onToggleSelect={handleToggleSelect}
+            onSelectAllVisible={handleSelectAllVisible}
+            onClearSelection={handleClearSelection}
+            onUpdateEntry={handleUpdateEntry}
+            onDeleteEntry={handleDeleteEntry}
+            onDownloadExcel={handleDownloadExcel}
+            onDownloadPdf={handleDownloadPdf}
+            onShareWhatsApp={(subset) => handleShareWhatsApp(subset)}
+            onShareEmail={(subset) => handleShareEmail(subset)}
+            onAddNewClick={() => setActiveTab('equipment')}
+            onShowToast={showToast}
+          />
+        )}
+
+        {activeTab === 'export-and-share' && (
+          <ExportShareView
+            entries={entries}
+            selectedIds={selectedIds}
+            onDownloadExcel={handleDownloadExcel}
+            onDownloadPdf={handleDownloadPdf}
+            onShareWhatsApp={handleShareWhatsApp}
+            onShareEmail={handleShareEmail}
+          />
+        )}
+
+        {activeTab === 'activity' && (
+          <ActivityView
+            activities={activities}
+            onJumpToRegister={() => setActiveTab('register')}
+            onDeleteActivity={handleDeleteActivity}
+            onClearActivities={handleClearActivities}
+          />
+        )}
+      </main>
+
+      <BottomNav
+        activeTab={activeTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        entryCount={entries.length}
+      />
+
+      {profileModalOpen && (
+        <ProfileModal
+          profile={profile}
+          onSaveProfile={(next) => {
+            setProfile(next);
+            showToast('Inspector defaults updated');
+          }}
+          onResetDemoData={handleResetDemoData}
+          onClose={() => setProfileModalOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

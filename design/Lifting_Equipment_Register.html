@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "inverse-primary": "#b6c4ff", "inverse-surface": "#213145", "surface-variant": "#d3e4fe", "primary-fixed": "#dce1ff", "surface-container-high": "#dce9ff", "surface-tint": "#4059aa", "on-secondary-fixed-variant": "#653e00", "secondary-fixed": "#ffddb8", "on-error-container": "#93000a", "inverse-on-surface": "#eaf1ff", "on-primary-container": "#90a8ff", "outline-variant": "#c5c5d3", "surface-container-highest": "#d3e4fe", "on-background": "#0b1c30", "error": "#ba1a1a", "error-container": "#ffdad6", "surface-container-low": "#eff4ff", "tertiary": "#00311f", "tertiary-container": "#004a31", "surface": "#f8f9ff", "on-tertiary-fixed": "#002113", "secondary": "#855300", "on-primary-fixed-variant": "#264191", "on-surface": "#0b1c30", "on-secondary": "#ffffff", "on-primary": "#ffffff", "on-error": "#ffffff", "primary": "#00236f", "secondary-fixed-dim": "#ffb95f", "tertiary-fixed-dim": "#4edea3", "tertiary-fixed": "#6ffbbe", "on-tertiary": "#ffffff", "surface-dim": "#cbdbf5", "on-tertiary-container": "#27c38a", "primary-fixed-dim": "#b6c4ff", "secondary-container": "#fea619", "on-tertiary-fixed-variant": "#005236", "on-primary-fixed": "#00164e", "surface-container": "#e5eeff", "outline": "#757682", "on-surface-variant": "#444651", "surface-container-lowest": "#ffffff", "on-secondary-fixed": "#2a1700", "primary-container": "#1e3a8a", "surface-bright": "#f8f9ff", "on-secondary-container": "#684000", "background": "#f8f9ff" }, "borderRadius": { "DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem" }, "spacing": { "gutter-tablet": "1rem", "space-lg": "1rem", "space-md": "0.75rem", "margin-tablet": "1.5rem", "margin": "1rem", "space-xl": "1.5rem", "space-xs": "0.25rem", "gutter": "0.75rem", "space-sm": "0.5rem" }, "fontFamily": { "headline-lg": ["Inter"], "label-lg": ["Inter"], "headline-lg-mobile": ["Inter"], "data-mono": ["JetBrains Mono"], "display": ["Inter"], "headline-sm": ["Inter"], "body-sm": ["Inter"], "label-md": ["Inter"], "label-sm": ["Inter"], "headline-md": ["Inter"], "body-md": ["Inter"], "body-lg": ["Inter"] }, "fontSize": { "headline-lg": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700"}], "label-lg": ["14px", {"lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600"}], "headline-lg-mobile": ["20px", {"lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700"}], "data-mono": ["13px", {"lineHeight": "18px", "letterSpacing": "-0.01em", "fontWeight": "500"}], "display": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}], "headline-sm": ["16px", {"lineHeight": "22px", "letterSpacing": "0em", "fontWeight": "600"}], "body-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "400"}], "label-md": ["12px", {"lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600"}], "label-sm": ["11px", {"lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "700"}], "headline-md": ["18px", {"lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600"}], "body-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0em", "fontWeight": "400"}], "body-lg": ["16px", {"lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "400"}] } } } }</script><style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head><body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen"><header class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"><div class="h-16 px-margin flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><img alt="EntryPro App Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrA6APBBXlMVGCM8C8esQ6S-UtBYf0Mvj-RpYSVYkV5c-FKX2_NcrxQ4Vgf9mW6OhedYAKTc9n6xzODdCuUFqK2PiOWZuy9shvnyP0z68py8i5cqbzw_s6Di7WCJV7XjLyrENjyB-TAqSJyAXMSoDj_DXcn7RJq5Re3BWvZfEgn-sIpOUbVlVrK6RlFv4PU2mWxtG_ZaUxgA4GnR9fpYXSKVQ_8LZZrXFTEEhOoeqefZ"/><div class="flex flex-col min-w-0"><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-primary tracking-tight truncate">EntryPro</span><span class="font-label-sm text-label-sm text-on-surface-variant truncate">• Register</span></div><div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-on-tertiary-container animate-pulse"></span><span class="font-label-sm text-label-sm text-tertiary-container font-semibold uppercase tracking-wider">Live Cloud Sync / Online</span></div></div></div><div class="flex items-center gap-space-sm"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="flex flex-col relative w-full pt-16 pb-24 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Interactive Toast Notification Component -->
+<div class="fixed top-20 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 pointer-events-none translate-y-[-8px]" id="live-toast">
+<div class="flex items-center gap-space-sm bg-inverse-surface text-inverse-on-surface px-space-md py-space-sm rounded-full shadow-xl">
+<span class="material-symbols-outlined text-tertiary-fixed-dim text-[18px]">check_circle</span>
+<span class="font-label-md text-label-md font-medium tracking-wide" id="toast-text">Registry item updated</span>
+</div>
+</div>
+<!-- Operational Registry Sub-Header Strip -->
+<section class="px-margin pt-space-md pb-space-xs flex flex-col gap-space-sm"><div class="flex flex-col"><h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface font-bold tracking-tight">Lifting Equipment Register</h1><p class="font-body-sm text-body-sm text-on-surface-variant font-medium">142 Entries Saved</p></div><div class="grid grid-cols-2 gap-2 pt-1"><button class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-surface-container text-primary font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors" id="btn-export-excel"><span class="material-symbols-outlined text-[18px] text-tertiary">table_view</span><span>Download Excel</span></button><button class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-surface-container text-primary font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors" id="btn-export-pdf"><span class="material-symbols-outlined text-[18px] text-error">picture_as_pdf</span><span>Download PDF</span></button><button class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors share-btn" data-platform="WhatsApp"><span class="material-symbols-outlined text-[18px] text-on-tertiary-container">chat</span><span>Share WhatsApp</span></button><button class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-surface-container text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-high transition-colors share-btn" data-platform="Email"><span class="material-symbols-outlined text-[18px] text-primary">mail</span><span>Share Email</span></button></div></section>
+<!-- Search & Fast-Filtering Controls -->
+<section class="px-margin py-space-xs flex flex-col gap-space-sm sticky top-16 z-30 bg-surface/95 backdrop-blur-md pb-space-sm shadow-[0_2px_8px_rgba(0,0,0,0.02)]"><div class="relative flex items-center w-full"><span class="material-symbols-outlined absolute left-3 text-on-surface-variant text-[20px] pointer-events-none">search</span><input class="w-full bg-surface-container-lowest text-on-surface font-body-md text-body-md pl-10 pr-4 py-2.5 rounded-xl shadow-sm focus:outline-none focus:bg-surface-container-low transition-all" id="manifest-search-input" placeholder="Search WO#, Platform, Receiver..." type="text"/></div></section>
+<!-- Recorded Manifest Register Ledger Cards List -->
+<section class="px-margin flex flex-col gap-space-sm pt-space-xs pb-24" id="manifest-ledger-list"><article class="manifest-card bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex flex-col gap-2.5" data-wo="WO-2024-88419"><div class="flex items-center justify-between"><span class="font-data-mono text-headline-sm text-primary font-bold">WO-2024-88419</span><span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Today, 09:30 AM</span></div><div class="grid grid-cols-2 gap-x-space-md gap-y-1.5 pt-1 text-body-sm border-t border-outline-variant/20 pt-2"><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Platform / Facility</span><span class="font-medium text-on-surface">Platform Echo-7</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Division</span><span class="font-medium text-on-surface">Logistics</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Received To</span><span class="font-medium text-on-surface">Warehouse B - Bay 14</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Received By</span><span class="font-medium text-on-surface">Marcus Vance (#4892)</span></div></div></article><article class="manifest-card bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex flex-col gap-2.5" data-wo="WO-2024-88412"><div class="flex items-center justify-between"><span class="font-data-mono text-headline-sm text-primary font-bold">WO-2024-88412</span><span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Yesterday, 14:15 PM</span></div><div class="grid grid-cols-2 gap-x-space-md gap-y-1.5 pt-1 text-body-sm border-t border-outline-variant/20 pt-2"><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Platform / Facility</span><span class="font-medium text-on-surface">Hub Terminal East</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Division</span><span class="font-medium text-on-surface">Mechanical</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Received To</span><span class="font-medium text-on-surface">Maintenance Depot 1</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Received By</span><span class="font-medium text-on-surface">Sarah Jenkins (#3105)</span></div></div></article><article class="manifest-card bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex flex-col gap-2.5" data-wo="WO-2024-88390"><div class="flex items-center justify-between"><span class="font-data-mono text-headline-sm text-primary font-bold">WO-2024-88390</span><span class="font-label-sm text-label-sm text-on-surface-variant font-medium">22 Oct 2024</span></div><div class="grid grid-cols-2 gap-x-space-md gap-y-1.5 pt-1 text-body-sm border-t border-outline-variant/20 pt-2"><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Platform / Facility</span><span class="font-medium text-on-surface">Offshore Alpha-4</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Division</span><span class="font-medium text-on-surface">Electrical</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Received To</span><span class="font-medium text-on-surface">Sub-station Deck 3</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Received By</span><span class="font-medium text-on-surface">Tariq Al-Mansoor (#5012)</span></div></div></article><article class="manifest-card bg-surface-container-lowest rounded-xl p-space-md shadow-sm border border-outline-variant/30 flex flex-col gap-2.5" data-wo="WO-2024-88355"><div class="flex items-center justify-between"><span class="font-data-mono text-headline-sm text-primary font-bold">WO-2024-88355</span><span class="font-label-sm text-label-sm text-on-surface-variant font-medium">21 Oct 2024</span></div><div class="grid grid-cols-2 gap-x-space-md gap-y-1.5 pt-1 text-body-sm border-t border-outline-variant/20 pt-2"><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Platform / Facility</span><span class="font-medium text-on-surface">Subsea Rig Gamma</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Division</span><span class="font-medium text-on-surface">Drilling</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Received To</span><span class="font-medium text-on-surface">Central Receiving</span></div><div><span class="font-label-sm text-label-sm text-on-surface-variant block">Received By</span><span class="font-medium text-on-surface">David Chen (#2241)</span></div></div></article><div class="hidden flex-col items-center justify-center py-12 px-space-lg text-center bg-surface-container-lowest rounded-2xl shadow-sm" id="filter-empty-state"><div class="w-14 h-14 rounded-full bg-surface-container-high flex items-center justify-center mb-space-sm text-primary"><span class="material-symbols-outlined text-[28px]">search_off</span></div><h3 class="font-headline-sm text-headline-sm text-on-surface font-semibold">No matching records</h3><p class="font-body-sm text-body-sm text-on-surface-variant max-w-xs mt-1">Try searching by Work Order number, facility or receiver name.</p></div></section>
+<!-- Sticky Bottom Floating Bulk Export Bar -->
+<!-- Quick Detail Drawer / Bottom Sheet Modal -->
+</div>
+<script>
+  // DOM element references
+  const searchInput = document.getElementById('manifest-search-input');
+  const cards = document.querySelectorAll('.manifest-card');
+  const checkboxes = document.querySelectorAll('.record-select-checkbox');
+  const bulkExportBar = document.getElementById('bulk-export-bar');
+  const bulkCountText = document.getElementById('bulk-selection-count');
+  const batchToggleBtn = document.getElementById('batch-select-toggle');
+  const filterChips = document.querySelectorAll('.filter-chip');
+  const toast = document.getElementById('live-toast');
+  const toastText = document.getElementById('toast-text');
+  const emptyState = document.getElementById('filter-empty-state');
+  const resetFiltersBtn = document.getElementById('reset-filters-btn');
+  
+  // Modal elements
+  const detailModal = document.getElementById('detail-modal');
+  const detailSheet = document.getElementById('detail-sheet');
+  const closeModalBtn = document.getElementById('close-modal-btn');
+  const modalCloseAction = document.getElementById('modal-close-action');
+  const modalWoChip = document.getElementById('modal-wo-chip');
+  const modalRecipient = document.getElementById('modal-recipient');
+  const modalLocation = document.getElementById('modal-location');
+  const quickViewTriggers = document.querySelectorAll('.quick-view-trigger');
+
+  // Trigger brief visual toast
+  function showToast(message) {
+    if (!toast || !toastText) return;
+    toastText.textContent = message;
+    toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-[-8px]');
+    toast.classList.add('opacity-100', 'translate-y-0');
+    setTimeout(() => {
+      toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-[-8px]');
+      toast.classList.remove('opacity-100', 'translate-y-0');
+    }, 2400);
+  }
+
+  // Update floating bulk bar state
+  function updateBulkExportState() {
+    const selectedCount = Array.from(checkboxes).filter(cb => cb.checked).length;
+    if (selectedCount > 0) {
+      bulkExportBar.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-6');
+      bulkExportBar.classList.add('opacity-100', 'translate-y-0');
+      bulkCountText.textContent = `Bulk Export Selected (${selectedCount})`;
+      if (batchToggleBtn) {
+        batchToggleBtn.querySelector('span:last-child').textContent = selectedCount === checkboxes.length ? 'Deselect' : 'Select All';
+      }
+    } else {
+      bulkExportBar.classList.add('opacity-0', 'pointer-events-none', 'translate-y-6');
+      bulkExportBar.classList.remove('opacity-100', 'translate-y-0');
+      if (batchToggleBtn) {
+        batchToggleBtn.querySelector('span:last-child').textContent = 'Select All';
+      }
+    }
+  }
+
+  // Checkbox interactions
+  checkboxes.forEach(cb => {
+    cb.addEventListener('change', () => {
+      updateBulkExportState();
+    });
+  });
+
+  // Toggle All Checkboxes
+  if (batchToggleBtn) {
+    batchToggleBtn.addEventListener('click', () => {
+      const allSelected = Array.from(checkboxes).every(cb => cb.checked);
+      checkboxes.forEach(cb => {
+        cb.checked = !allSelected;
+      });
+      updateBulkExportState();
+      showToast(!allSelected ? 'Selected all active entries' : 'Deselected all entries');
+    });
+  }
+
+  // Search filter functionality
+  function filterEntries() {
+    const query = searchInput.value.toLowerCase().trim();
+    let visibleCount = 0;
+
+    cards.forEach(card => {
+      const text = card.textContent.toLowerCase();
+      if (text.includes(query)) {
+        card.style.display = 'flex';
+        visibleCount++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+
+    if (emptyState) {
+      emptyState.style.display = visibleCount === 0 ? 'flex' : 'none';
+    }
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', filterEntries);
+  }
+
+  // Filter Chips Click Handling
+  filterChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      filterChips.forEach(c => {
+        c.classList.remove('bg-primary', 'text-on-primary');
+        c.classList.add('bg-surface-container', 'text-on-surface');
+      });
+      chip.classList.remove('bg-surface-container', 'text-on-surface');
+      chip.classList.add('bg-primary', 'text-on-primary');
+
+      const filterVal = chip.getAttribute('data-filter');
+      let count = 0;
+
+      cards.forEach(card => {
+        if (filterVal === 'all') {
+          card.style.display = 'flex';
+          count++;
+        } else {
+          const match = card.textContent.toLowerCase().includes(filterVal.toLowerCase());
+          card.style.display = match ? 'flex' : 'none';
+          if (match) count++;
+        }
+      });
+
+      if (emptyState) {
+        emptyState.style.display = count === 0 ? 'flex' : 'none';
+      }
+
+      showToast(`Filter applied: ${chip.textContent.trim()}`);
+    });
+  });
+
+  // Reset Filters
+  if (resetFiltersBtn) {
+    resetFiltersBtn.addEventListener('click', () => {
+      if (searchInput) searchInput.value = '';
+      filterChips[0].click();
+      cards.forEach(c => c.style.display = 'flex');
+      if (emptyState) emptyState.style.display = 'none';
+    });
+  }
+
+  // Export Buttons
+  const btnExcel = document.getElementById('btn-export-excel');
+  const btnPdf = document.getElementById('btn-export-pdf');
+
+  if (btnExcel) {
+    btnExcel.addEventListener('click', () => {
+      const count = Array.from(checkboxes).filter(cb => cb.checked).length;
+      showToast(`Generating Excel bundle (${count} records)...`);
+    });
+  }
+
+  if (btnPdf) {
+    btnPdf.addEventListener('click', () => {
+      const count = Array.from(checkboxes).filter(cb => cb.checked).length;
+      showToast(`Compiling Manifest PDF (${count} records)...`);
+    });
+  }
+
+  // Share buttons
+  document.querySelectorAll('.share-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const platform = btn.getAttribute('data-platform');
+      showToast(`Routing payload to ${platform}...`);
+    });
+  });
+
+  // Modal inspection sheet logic
+  function openDetailModal(wo, recipient, location) {
+    if (modalWoChip) modalWoChip.textContent = wo;
+    if (modalRecipient) modalRecipient.textContent = recipient;
+    if (modalLocation) modalLocation.textContent = location;
+
+    detailModal.classList.remove('opacity-0', 'pointer-events-none');
+    detailModal.classList.add('opacity-100');
+    detailSheet.classList.remove('translate-y-full');
+    detailSheet.classList.add('translate-y-0');
+  }
+
+  function closeDetailModal() {
+    detailModal.classList.add('opacity-0', 'pointer-events-none');
+    detailModal.classList.remove('opacity-100');
+    detailSheet.classList.add('translate-y-full');
+    detailSheet.classList.remove('translate-y-0');
+  }
+
+  quickViewTriggers.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const wo = btn.getAttribute('data-wo');
+      const rec = btn.getAttribute('data-recipient');
+      const loc = btn.getAttribute('data-loc');
+      openDetailModal(wo, rec, loc);
+    });
+  });
+
+  if (closeModalBtn) closeModalBtn.addEventListener('click', closeDetailModal);
+  if (modalCloseAction) modalCloseAction.addEventListener('click', closeDetailModal);
+  
+  if (detailModal) {
+    detailModal.addEventListener('click', (e) => {
+      if (e.target === detailModal) closeDetailModal();
+    });
+  }
+
+  const printSingleBtns = document.querySelectorAll('.print-single-btn');
+  printSingleBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showToast('Dispatching to terminal slip printer...');
+    });
+  });
+
+  const printDirectBtn = document.getElementById('print-manifest-direct');
+  if (printDirectBtn) {
+    printDirectBtn.addEventListener('click', () => {
+      closeDetailModal();
+      showToast('Spooling thermal label...');
+    });
+  }
+
+  // Initial setup call
+  updateBulkExportState();
+</script></main><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.04)]" data-active-classes="text-primary font-bold"><div class="flex justify-around items-center h-16 px-space-xs"><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="equipment" href="#"><span class="material-symbols-outlined text-[24px]">handyman</span><span class="font-label-sm text-label-sm mt-0.5">Equipment</span></a><a aria-current="page" class="relative flex flex-col items-center justify-center min-w-[56px] min-h-[48px] transition-colors text-primary font-bold" data-path="register" href="#"><div class="relative"><span class="material-symbols-outlined text-[24px]">table_chart</span><span class="absolute -top-1 -right-3.5 bg-primary text-on-primary font-data-mono text-[10px] px-1.5 py-0.2 rounded-full font-bold">142</span></div><span class="font-label-sm text-label-sm mt-0.5">Register</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="export-and-share" href="#"><span class="material-symbols-outlined text-[24px]">share</span><span class="font-label-sm text-label-sm mt-0.5">Export &amp; Share</span></a><a class="flex flex-col items-center justify-center min-w-[56px] min-h-[48px] text-on-surface-variant hover:text-on-surface transition-colors" data-path="activity" href="#"><span class="material-symbols-outlined text-[24px]">check_circle</span><span class="font-label-sm text-label-sm mt-0.5">Activity</span></a></div></nav></body></html>
