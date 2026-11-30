@@ -1,0 +1,33 @@
+{
+  "id": "/lifting-/",
+  "name": "EntryPro",
+  "short_name": "EntryPro",
+  "description": "Field-ready lifting equipment manifest register for logging work orders, tracking facility receipts, and exporting Excel or PDF compliance reports.",
+  "start_url": "/lifting-/",
+  "scope": "/lifting-/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#00236f",
+  "background_color": "#f8f9ff",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

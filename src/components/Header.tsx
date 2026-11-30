@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ActiveTab, InspectorProfile } from '../types/register';
+import { PWAInstallButton } from './PWAInstallButton';
 
 const STITCH_LOGO_URL =
   'https://lh3.googleusercontent.com/aida/ALJJyrA6APBBXlMVGCM8C8esQ6S-UtBYf0Mvj-RpYSVYkV5c-FKX2_NcrxQ4Vgf9mW6OhedYAKTc9n6xzODdCuUFqK2PiOWZuy9shvnyP0z68py8i5cqbzw_s6Di7WCJV7XjLyrENjyB-TAqSJyAXMSoDj_DXcn7RJq5Re3BWvZfEgn-sIpOUbVlVrK6RlFv4PU2mWxtG_ZaUxgA4GnR9fpYXSKVQ_8LZZrXFTEEhOoeqefZ';
@@ -94,21 +95,24 @@ export const Header: React.FC<HeaderProps> = ({
           })}
         </nav>
 
-        {/* Right: Inspector Profile Action */}
-        <button
-          type="button"
-          onClick={onOpenProfile}
-          title="Inspector defaults & profile"
-          aria-label={`Inspector profile: ${profile.name}`}
-          className="flex items-center gap-2 min-h-[44px] min-w-[44px] justify-end shrink-0 rounded-xl px-1.5 hover:bg-surface-container-low transition-colors focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <span className="hidden lg:inline text-xs font-semibold text-on-surface-variant whitespace-nowrap">
-            {profile.name}
-          </span>
-          <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm">
-            <span className="material-symbols-outlined text-[18px]">person</span>
-          </div>
-        </button>
+        {/* Right: Install CTA + Inspector Profile Action */}
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton />
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            title="Inspector defaults & profile"
+            aria-label={`Inspector profile: ${profile.name}`}
+            className="flex items-center gap-2 min-h-[44px] min-w-[44px] justify-end shrink-0 rounded-xl px-1.5 hover:bg-surface-container-low transition-colors focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <span className="hidden lg:inline text-xs font-semibold text-on-surface-variant whitespace-nowrap">
+              {profile.name}
+            </span>
+            <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm">
+              <span className="material-symbols-outlined text-[18px]">person</span>
+            </div>
+          </button>
+        </div>
       </div>
     </header>
   );

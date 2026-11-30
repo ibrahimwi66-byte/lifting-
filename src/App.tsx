@@ -4,6 +4,7 @@ import { BottomNav } from './components/BottomNav';
 import { ExportShareView } from './components/ExportShareView';
 import { Header } from './components/Header';
 import { NewEntryView } from './components/NewEntryView';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProfileModal } from './components/ProfileModal';
 import { RegisterView } from './components/RegisterView';
 import {
@@ -373,6 +374,7 @@ export default function App() {
           onClose={() => setProfileModalOpen(false)}
         />
       )}
+      <OfflineIndicator />
     </div>
   );
 }
