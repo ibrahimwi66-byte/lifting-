@@ -32,7 +32,6 @@ const STORAGE_KEYS = {
   ENTRIES: 'entrypro_lifting_entries_v1',
   ACTIVITY: 'entrypro_lifting_activity_v1',
   PROFILE: 'entrypro_inspector_profile_v1',
-  WORKSPACE: 'entrypro_workspace_code_v1',
 };
 
 const SHARED_WORKSPACE_CODE = 'ENTRYPRO-SYNC';
