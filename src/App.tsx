@@ -129,29 +129,38 @@ export default function App() {
     []
   );
 
-  const handleAddEntry = (entry: EquipmentEntry) => {
-    setEntries((prev) => [entry, ...prev]);
-    syncEntryToCloud(SHARED_WORKSPACE_CODE, entry).catch(console.error);
-    recordActivity(
-      'entry',
-      'Manifest Entry Logged',
-      `${entry.platform} · ${entry.receivedTo} · ${entry.receivedBy}`,
-      entry.workOrderNumber
-    );
-    showToast(`Saved & synced ${entry.workOrderNumber}`);
-  };
+  const handleAddEntry = async (entry: EquipmentEntry) => {
+  setEntries((prev) => [entry, ...prev]);
+  setActiveTab('register');
+  showToast(`Saved ${entry.assetId} · View Register`, entry.id);
 
-  const handleUpdateEntry = (updated: EquipmentEntry) => {
-    setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
-    syncEntryToCloud(SHARED_WORKSPACE_CODE, updated).catch(console.error);
-    recordActivity(
-      'entry',
-      'Manifest Entry Updated',
-      `${updated.platform} · ${updated.receivedTo} · ${updated.receivedBy}`,
-      updated.workOrderNumber
-    );
-    showToast(`Updated & synced ${updated.workOrderNumber}`);
-  };
+  try {
+    await syncEntryToCloud(SHARED_WORKSPACE_CODE, entry);
+    showToast(`Saved & synced ${entry.assetId}`, entry.id);
+  } catch (error: any) {
+    console.error('Cloud sync failed on add:', error);
+    const reason = error?.message ? ` (${error.message})` : '';
+    showToast(`Saved locally only — Cloud sync failed${reason}`, entry.id);
+  }
+};
+
+const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
+  setEntries((prev) =>
+    prev.map((item) => (item.id === updatedEntry.id ? updatedEntry : item))
+  );
+  setEditingEntry(null);
+  setActiveTab('register');
+  showToast(`Updated ${updatedEntry.assetId}`, updatedEntry.id);
+
+  try {
+    await syncEntryToCloud(SHARED_WORKSPACE_CODE, updatedEntry);
+    showToast(`Updated & synced ${updatedEntry.assetId}`, updatedEntry.id);
+  } catch (error: any) {
+    console.error('Cloud sync failed on update:', error);
+    const reason = error?.message ? ` (${error.message})` : '';
+    showToast(`Updated locally only — Cloud sync failed${reason}`, updatedEntry.id);
+  }
+};
 
   const handleDeleteEntry = (id: string) => {
     const target = entries.find((e) => e.id === id);
