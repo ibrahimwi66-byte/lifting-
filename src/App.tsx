@@ -7,11 +7,7 @@ import { NewEntryView } from './components/NewEntryView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ProfileModal } from './components/ProfileModal';
 import { RegisterView } from './components/RegisterView';
-import {
-  DEFAULT_PROFILE,
-  INITIAL_ACTIVITY,
-  INITIAL_ENTRIES,
-} from './data/seedData';
+import { DEFAULT_PROFILE, INITIAL_ACTIVITY, INITIAL_ENTRIES } from './data/seedData';
 import {
   ActiveTab,
   ActivityCategory,
@@ -19,6 +15,11 @@ import {
   EquipmentEntry,
   InspectorProfile,
 } from './types/register';
+import {
+  deleteEntryFromCloud,
+  subscribeToWorkspaceEntries,
+  syncEntryToCloud,
+} from './utils/cloudSync';
 import {
   buildManifestSummaryText,
   copyToClipboard,
@@ -31,7 +32,10 @@ const STORAGE_KEYS = {
   ENTRIES: 'entrypro_lifting_entries_v1',
   ACTIVITY: 'entrypro_lifting_activity_v1',
   PROFILE: 'entrypro_inspector_profile_v1',
+  WORKSPACE: 'entrypro_workspace_code_v1',
 };
+
+const SHARED_WORKSPACE_CODE = 'ENTRYPRO-SYNC';
 
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
@@ -56,7 +60,6 @@ export default function App() {
   );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-
   const [toastMessage, setToastMessage] = useState<string>('');
   const [toastVisible, setToastVisible] = useState<boolean>(false);
   const toastTimerRef = useRef<number | null>(null);
@@ -85,6 +88,15 @@ export default function App() {
     }
   }, [profile]);
 
+  useEffect(() => {
+    const unsubscribe = subscribeToWorkspaceEntries(SHARED_WORKSPACE_CODE, (cloudEntries) => {
+      if (cloudEntries.length > 0) {
+        setEntries(cloudEntries);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
     setToastVisible(true);
@@ -97,12 +109,7 @@ export default function App() {
   }, []);
 
   const recordActivity = useCallback(
-    (
-      category: ActivityCategory,
-      title: string,
-      detail: string,
-      workOrderNumber?: string
-    ) => {
+    (category: ActivityCategory, title: string, detail: string, workOrderNumber?: string) => {
       const now = new Date();
       const timeLabel = `Today, ${now.toLocaleTimeString('en-US', {
         hour: '2-digit',
@@ -125,30 +132,33 @@ export default function App() {
 
   const handleAddEntry = (entry: EquipmentEntry) => {
     setEntries((prev) => [entry, ...prev]);
+    syncEntryToCloud(SHARED_WORKSPACE_CODE, entry).catch(console.error);
     recordActivity(
       'entry',
       'Manifest Entry Logged',
       `${entry.platform} · ${entry.receivedTo} · ${entry.receivedBy}`,
       entry.workOrderNumber
     );
-    showToast(`Saved ${entry.workOrderNumber} to register`);
+    showToast(`Saved & synced ${entry.workOrderNumber}`);
   };
 
   const handleUpdateEntry = (updated: EquipmentEntry) => {
     setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+    syncEntryToCloud(SHARED_WORKSPACE_CODE, updated).catch(console.error);
     recordActivity(
       'entry',
       'Manifest Entry Updated',
       `${updated.platform} · ${updated.receivedTo} · ${updated.receivedBy}`,
       updated.workOrderNumber
     );
-    showToast(`Updated ${updated.workOrderNumber}`);
+    showToast(`Updated & synced ${updated.workOrderNumber}`);
   };
 
   const handleDeleteEntry = (id: string) => {
     const target = entries.find((e) => e.id === id);
     setEntries((prev) => prev.filter((e) => e.id !== id));
     setSelectedIds((prev) => prev.filter((item) => item !== id));
+    deleteEntryFromCloud(SHARED_WORKSPACE_CODE, id).catch(console.error);
     if (target) {
       recordActivity(
         'entry',
@@ -217,7 +227,6 @@ export default function App() {
       ? `https://wa.me/${digits}?text=${encodeURIComponent(summary)}`
       : `https://wa.me/?text=${encodeURIComponent(summary)}`;
     triggerExternalLink(waUrl);
-
     recordActivity(
       'share',
       'Register Shared via WhatsApp',
@@ -242,7 +251,6 @@ export default function App() {
       subject
     )}&body=${encodeURIComponent(summary)}`;
     triggerExternalLink(mailtoUrl);
-
     recordActivity(
       'share',
       'Register Shared via Email',
@@ -287,7 +295,6 @@ export default function App() {
         onOpenProfile={() => setProfileModalOpen(true)}
       />
 
-      {/* Interactive Toast Notification Component */}
       <div
         role="status"
         aria-live="polite"
@@ -314,7 +321,6 @@ export default function App() {
             onGoToRegister={() => setActiveTab('register')}
           />
         )}
-
         {activeTab === 'register' && (
           <RegisterView
             entries={entries}
@@ -332,7 +338,6 @@ export default function App() {
             onShowToast={showToast}
           />
         )}
-
         {activeTab === 'export-and-share' && (
           <ExportShareView
             entries={entries}
@@ -343,7 +348,6 @@ export default function App() {
             onShareEmail={handleShareEmail}
           />
         )}
-
         {activeTab === 'activity' && (
           <ActivityView
             activities={activities}
@@ -374,6 +378,7 @@ export default function App() {
           onClose={() => setProfileModalOpen(false)}
         />
       )}
+
       <OfflineIndicator />
     </div>
   );
