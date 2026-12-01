@@ -40,14 +40,32 @@ export function subscribeToWorkspaceEntries(
   });
 }
 
+function removeUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => removeUndefinedDeep(item)) as unknown as T;
+  }
+
+  if (value !== null && typeof value === 'object') {
+    const cleanedEntries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => [k, removeUndefinedDeep(v)]);
+    return Object.fromEntries(cleanedEntries) as T;
+  }
+
+  return value;
+}
+
 export async function syncEntryToCloud(workspaceCode: string, entry: EquipmentEntry) {
   const cleanCode = workspaceCode.trim().toUpperCase();
   if (!cleanCode) return;
 
-  const safeEntry: EquipmentEntry = {
+  const safeEntry = removeUndefinedDeep({
     ...entry,
-    photos: (entry.photos || []).slice(0, 2),
-  };
+    notes: entry.notes ?? '',
+    photos: Array.isArray(entry.photos) ? entry.photos.slice(0, 2) : [],
+  });
 
   const docRef = doc(db, 'workspaces', cleanCode, 'entries', entry.id);
   await setDoc(docRef, safeEntry, { merge: true });
