@@ -8,6 +8,21 @@ function formatTodayStamp(): string {
   return `${dd}-${mm}-${yyyy}`;
 }
 
+export function formatEntryDateLabel(dateValue?: string): string {
+  if (!dateValue) {
+    return formatTodayStamp();
+  }
+  const parsed = new Date(dateValue);
+  if (Number.isNaN(parsed.getTime())) {
+    return dateValue;
+  }
+  return parsed.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 function escapeXml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -21,7 +36,8 @@ function escapePdfText(value: unknown): string {
   return String(value ?? '')
     .replace(/[^\x20-\x7E]/g, '?')
     .replace(/\\/g, '\\\\')
-    .replace(/\(/g, '\\(') .replace(/\)/g, '\\)');
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
 }
 
 function triggerBlobDownload(blob: Blob, filename: string): void {
