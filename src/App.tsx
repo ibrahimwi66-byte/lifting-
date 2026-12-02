@@ -29,6 +29,7 @@ const STORAGE_KEYS = {
   ACTIVITY: 'entrypro_lifting_activity_v1',
   PROFILE: 'entrypro_inspector_profile_v1',
   USER_SESSION: 'entrypro_active_user_session_v1',
+  INSTALL_DISMISSED: 'entrypro_install_banner_dismissed_v1',
 };
 
 const SHARED_WORKSPACE_CODE = 'ENTRYPRO-SYNC';
@@ -36,6 +37,11 @@ const SHARED_WORKSPACE_CODE = 'ENTRYPRO-SYNC';
 interface UserSession {
   name: string;
   code: string;
+}
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -46,6 +52,13 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function checkIsStandalone(): boolean {
+  if (typeof window === 'undefined') return false;
+  const isDisplayStandalone = window.matchMedia?.('(display-mode: standalone)').matches;
+  const isIosStandalone = Boolean((window.navigator as Navigator & { standalone?: boolean }).standalone);
+  return Boolean(isDisplayStandalone || isIosStandalone);
 }
 
 function App() {
@@ -98,7 +111,41 @@ function App() {
   const [toastVisible, setToastVisible] = useState<boolean>(false);
   const toastTimerRef = useRef<number | null>(null);
 
+  // PWA Install state
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalled, setIsInstalled] = useState<boolean>(() => checkIsStandalone());
+  const [installBannerDismissed, setInstallBannerDismissed] = useState<boolean>(() =>
+    loadFromStorage<boolean>(STORAGE_KEYS.INSTALL_DISMISSED, false)
+  );
+  const [installHelpModalOpen, setInstallHelpModalOpen] = useState<boolean>(false);
+
   const isSignedIn = Boolean(userSession.name.trim() && userSession.code.trim());
+
+  const isIosDevice =
+    typeof navigator !== 'undefined' &&
+    /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      setInstallBannerDismissed(false);
+    };
+
+    const handleAppInstalled = () => {
+      setIsInstalled(true);
+      setDeferredPrompt(null);
+      setInstallHelpModalOpen(false);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -165,6 +212,34 @@ function App() {
     toastTimerRef.current = window.setTimeout(() => {
       setToastVisible(false);
     }, 2800);
+  }, []);
+
+  const handleInstallClick = useCallback(async () => {
+    if (deferredPrompt) {
+      try {
+        await deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          setIsInstalled(true);
+          showToast('Installing EntryPro App...');
+        }
+        setDeferredPrompt(null);
+      } catch {
+        setInstallHelpModalOpen(true);
+      }
+      return;
+    }
+
+    setInstallHelpModalOpen(true);
+  }, [deferredPrompt, showToast]);
+
+  const handleDismissInstallBanner = useCallback(() => {
+    setInstallBannerDismissed(true);
+    try {
+      localStorage.setItem(STORAGE_KEYS.INSTALL_DISMISSED, JSON.stringify(true));
+    } catch {
+      // Ignore storage errors
+    }
   }, []);
 
   const recordActivity = useCallback(
@@ -420,6 +495,43 @@ function App() {
       </div>
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-14 md:pt-16 pb-20 md:pb-10">
+        {!isInstalled && !installBannerDismissed && (
+          <div className="no-print mb-4 rounded-2xl bg-primary-container/55 border border-primary/25 px-3.5 py-2.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-[20px]">install_mobile</span>
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-bold text-on-surface truncate">
+                  Install EntryPro App
+                </p>
+                <p className="text-[11px] text-on-surface-variant truncate">
+                  Add to Home Screen / Desktop for quick offline field access
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="h-9 px-3.5 rounded-xl bg-primary text-on-primary text-xs font-bold hover:opacity-95 inline-flex items-center gap-1.5 shadow-xs"
+              >
+                <span className="material-symbols-outlined text-[16px]">download</span>
+                Install App
+              </button>
+              <button
+                type="button"
+                onClick={handleDismissInstallBanner}
+                aria-label="Dismiss install prompt"
+                className="w-8 h-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low inline-flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'register' && (
           <RegisterView
             entries={entries}
@@ -444,6 +556,81 @@ function App() {
           />
         )}
       </main>
+
+      {installHelpModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Install EntryPro App"
+          onClick={() => setInstallHelpModalOpen(false)}
+          className="no-print fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-surface text-on-surface border border-outline-variant/30 shadow-2xl p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[22px]">install_mobile</span>
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-on-surface">
+                    Install EntryPro App
+                  </h2>
+                  <p className="text-xs text-on-surface-variant">
+                    {isIosDevice ? 'iPhone / iPad (Safari)' : 'Mobile & Desktop Browser'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInstallHelpModalOpen(false)}
+                aria-label="Close install guide"
+                className="w-8 h-8 rounded-lg text-on-surface-variant hover:bg-surface-container-low inline-flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            {isIosDevice ? (
+              <ol className="space-y-2.5 text-xs text-on-surface leading-relaxed list-decimal list-inside">
+                <li>
+                  Tap the <strong>Share</strong> button (<span className="font-mono">□↑</span>) in Safari&apos;s toolbar.
+                </li>
+                <li>
+                  Scroll down and tap <strong>Add to Home Screen</strong>.
+                </li>
+                <li>
+                  Tap <strong>Add</strong> in the top-right corner to install the app icon.
+                </li>
+              </ol>
+            ) : (
+              <ol className="space-y-2.5 text-xs text-on-surface leading-relaxed list-decimal list-inside">
+                <li>
+                  Open the browser menu (<strong>⋮</strong> in Chrome/Edge).
+                </li>
+                <li>
+                  Select <strong>Install app</strong> or <strong>Add to Home screen</strong> (or <strong>Cast, save, and share → Install page as app</strong> on desktop).
+                </li>
+                <li>
+                  Confirm <strong>Install</strong> to launch EntryPro as a standalone app.
+                </li>
+              </ol>
+            )}
+
+            <div className="flex justify-end pt-1">
+              <button
+                type="button"
+                onClick={() => setInstallHelpModalOpen(false)}
+                className="h-9 px-4 rounded-xl bg-primary text-on-primary text-xs font-bold hover:opacity-95"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {loginModalOpen && (
         <div
@@ -613,4 +800,5 @@ function App() {
     </div>
   );
 }
+
 export default App;
