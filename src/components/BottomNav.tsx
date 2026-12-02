@@ -17,23 +17,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       aria-label="Mobile bottom navigation"
       className="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe bg-surface/92 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.04)] border-t border-outline-variant/25"
     >
-      <div className="grid grid-cols-4 items-center h-14 px-1">
-        <button
-          type="button"
-          onClick={() => onSelectTab('new-entry')}
-          aria-current={activeTab === 'new-entry' ? 'page' : undefined}
-          className={`flex flex-col items-center justify-center min-h-[44px] transition-colors ${
-            activeTab === 'new-entry'
-              ? 'text-primary font-bold'
-              : 'text-on-surface-variant hover:text-on-surface font-medium'
-          }`}
-        >
-          <span className="material-symbols-outlined text-[22px]">
-            {activeTab === 'new-entry' ? 'post_add' : 'handyman'}
-          </span>
-          <span className="text-[11px] leading-tight mt-0.5 whitespace-nowrap">New Entry</span>
-        </button>
-
+      <div className="grid grid-cols-3 items-center h-14 px-2">
         <button
           type="button"
           onClick={() => onSelectTab('register')}
