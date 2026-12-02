@@ -12,7 +12,7 @@ import {
   ActiveTab,
   ActivityCategory,
   ActivityLogItem,
-  New EntryEntry,
+  EquipmentEntry,
   InspectorProfile,
 } from './types/register';
 import {
