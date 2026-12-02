@@ -7,15 +7,6 @@ type EntryWithOptionalLinks = EquipmentEntry & {
   images?: string[];
 };
 
-interface ExtractedPdfImage {
-  data: Uint8Array;
-  width: number;
-  height: number;
-  filter: '/DCTDecode';
-  colorSpace: '/DeviceRGB';
-  bitsPerComponent: number;
-}
-
 function formatTodayStamp(): string {
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, '0');
@@ -39,53 +30,13 @@ export function formatEntryDateLabel(dateValue?: string): string {
   });
 }
 
-function escapeXml(value: unknown): string {
+function escapeHtml(value: unknown): string {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
-function escapePdfText(value: unknown): string {
-  return String(value ?? '')
-    .replace(/[^\x20-\x7E]/g, '?')
-    .replace(/\\/g, '\\\\')
-    .replace(/\(/g, '\\(')
-    .replace(/\)/g, '\\)');
-}
-
-function wrapPdfText(text: string, maxChars: number): string[] {
-  const clean = String(text ?? '').trim();
-  if (!clean) return [''];
-  const words = clean.split(/\s+/);
-  const lines: string[] = [];
-  let current = '';
-
-  for (const word of words) {
-    if (word.length > maxChars) {
-      if (current) {
-        lines.push(current);
-        current = '';
-      }
-      for (let i = 0; i < word.length; i += maxChars) {
-        lines.push(word.slice(i, i + maxChars));
-      }
-      continue;
-    }
-
-    const candidate = current ? `${current} ${word}` : word;
-    if (candidate.length <= maxChars) {
-      current = candidate;
-    } else {
-      if (current) lines.push(current);
-      current = word;
-    }
-  }
-
-  if (current) lines.push(current);
-  return lines;
+    .replace(/'/g, '&#39;');
 }
 
 function triggerBlobDownload(blob: Blob, filename: string): void {
@@ -136,24 +87,21 @@ export function getEntryPhotoSources(item: EquipmentEntry): string[] {
   return cleanList;
 }
 
-function getEntryPhotoLinksText(item: EquipmentEntry): string {
+function getEntryPhotoSummary(item: EquipmentEntry): string {
   const sources = getEntryPhotoSources(item);
   if (sources.length === 0) return 'No Photo';
   return sources
-    .map((src, idx) => {
-      if (src.startsWith('data:image/')) {
-        return `Image ${idx + 1} Attached`;
-      }
-      return src;
-    })
+    .map((src, idx) =>
+      src.startsWith('data:image/') ? `Photo ${idx + 1}` : src
+    )
     .join(' | ');
 }
 
 export function buildManifestSummaryText(entries: EquipmentEntry[]): string {
   return entries
     .map((e, idx) => {
-      const links = getEntryPhotoLinksText(e);
-      return `${idx + 1}. WO: ${e.workOrderNumber} | Asset: ${e.assetId} | Platform: ${e.platform} | Division: ${e.division} | To: ${e.receivedTo} | By: ${e.receivedBy} | Photos: ${links}`;
+      const photos = getEntryPhotoSummary(e);
+      return `${idx + 1}. WO: ${e.workOrderNumber} | Asset: ${e.assetId} | Platform: ${e.platform} | Division: ${e.division} | To: ${e.receivedTo} | By: ${e.receivedBy} | Photos: ${photos}`;
     })
     .join('\n');
 }
@@ -188,506 +136,350 @@ export function triggerExternalLink(url: string): void {
 }
 
 export function exportEntriesToExcel(entries: EquipmentEntry[]): string {
-  const filename = `${formatTodayStamp()}.xlsx`;
+  const filename = `${formatTodayStamp()}.xls`;
 
-  const headers = [
-    '#',
-    'Date',
-    'Work Order #',
-    'Asset ID',
-    'Platform / Facility',
-    'Division',
-    'Received To',
-    'Phone',
-    'Received By',
-    'Notes',
-    'Photos Count',
-    'Photo Links / Status',
-  ];
+  const rowsHtml = entries
+    .map((item, idx) => {
+      const sources = getEntryPhotoSources(item);
+      const hasPhotos = sources.length > 0;
+      const rowHeightStyle = hasPhotos ? ' style="height:82px;"' : ' style="height:28px;"';
 
-  const dataRows = entries.map((item, idx) => {
-    const sources = getEntryPhotoSources(item);
-    return [
-      idx + 1,
-      item.date || '',
-      item.workOrderNumber || '',
-      item.assetId || '',
-      item.platform || '',
-      item.division || '',
-      item.receivedTo || '',
-      item.phone || '',
-      item.receivedBy || '',
-      item.notes || '',
-      sources.length,
-      getEntryPhotoLinksText(item),
-    ];
-  });
+      const photoCellHtml = hasPhotos
+        ? sources
+            .map((src, pIdx) => {
+              const isHttp = src.startsWith('http://') || src.startsWith('https://');
+              const linkHtml = isHttp
+                ? `<div style="font-size:10px;margin-top:2px;"><a href="${escapeHtml(src)}">Link ${pIdx + 1}</a></div>`
+                : '';
+              return `<div style="display:inline-block;margin:2px;text-align:center;">
+                <img src="${escapeHtml(src)}" width="96" height="68" style="width:96px;height:68px;object-fit:cover;border:1px solid #cbd5e1;" />
+                ${linkHtml}
+              </div>`;
+            })
+            .join('')
+        : '<span style="color:#64748b;">No Photo</span>';
 
-  const allRows = [headers, ...dataRows];
-  const xmlRows = allRows
-    .map((row, rIdx) => {
-      const styleAttr = rIdx === 0 ? ' ss:StyleID="HeaderStyle"' : '';
-      const cells = row
-        .map((cell) => {
-          if (typeof cell === 'number') {
-            return `<Cell${styleAttr}><Data ss:Type="Number">${cell}</Data></Cell>`;
-          }
-          return `<Cell${styleAttr}><Data ss:Type="String">${escapeXml(cell)}</Data></Cell>`;
-        })
-        .join('');
-      return `<Row>${cells}</Row>`;
+      return `<tr${rowHeightStyle}>
+        <td style="text-align:center;">${idx + 1}</td>
+        <td>${escapeHtml(item.date || '')}</td>
+        <td style="font-weight:bold;">${escapeHtml(item.workOrderNumber || '')}</td>
+        <td>${escapeHtml(item.assetId || '')}</td>
+        <td>${escapeHtml(item.platform || '')}</td>
+        <td>${escapeHtml(item.division || '')}</td>
+        <td>${escapeHtml(item.receivedTo || '')}</td>
+        <td>${escapeHtml(item.phone || '')}</td>
+        <td>${escapeHtml(item.receivedBy || '')}</td>
+        <td>${escapeHtml(item.notes || '')}</td>
+        <td style="text-align:center;">${sources.length}</td>
+        <td style="min-width:120px;vertical-align:middle;">${photoCellHtml}</td>
+      </tr>`;
     })
     .join('');
 
-  const spreadsheetXml = `<?xml version="1.0"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-  <Styles>
-    <Style ss:ID="HeaderStyle">
-      <Font ss:Bold="1" ss:Color="#FFFFFF"/>
-      <Interior ss:Color="#1E3A5F" ss:Pattern="Solid"/>
-    </Style>
-  </Styles>
-  <Worksheet ss:Name="Register">
-    <Table>
-      ${xmlRows}
-    </Table>
-  </Worksheet>
-</Workbook>`;
+  const htmlTable = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:x="urn:schemas-microsoft-com:office:excel"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    table { border-collapse: collapse; font-family: Arial, sans-serif; font-size: 11pt; }
+    th { background-color: #1e3a5f; color: #ffffff; font-weight: bold; padding: 8px 10px; border: 1px solid #1e3a5f; text-align: left; }
+    td { padding: 6px 8px; border: 1px solid #cbd5e1; vertical-align: middle; }
+    tr:nth-child(even) td { background-color: #f8fafc; }
+  </style>
+</head>
+<body>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Date</th>
+        <th>Work Order #</th>
+        <th>Asset ID</th>
+        <th>Platform / Facility</th>
+        <th>Division</th>
+        <th>Received To</th>
+        <th>Phone</th>
+        <th>Received By</th>
+        <th>Notes</th>
+        <th>Photos Count</th>
+        <th>Attached Photos</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>
+</body>
+</html>`;
 
-  const blob = new Blob([spreadsheetXml], {
+  const blob = new Blob(['\ufeff', htmlTable], {
     type: 'application/vnd.ms-excel;charset=utf-8;',
   });
   triggerBlobDownload(blob, filename);
   return filename;
 }
 
-function base64ToUint8Array(base64: string): Uint8Array {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
-}
-
-function getJpegDimensions(bytes: Uint8Array): { width: number; height: number } | null {
-  let i = 2;
-  while (i + 8 < bytes.length) {
-    if (bytes[i] !== 0xff) {
-      i++;
-      continue;
-    }
-    const marker = bytes[i + 1];
-    if (marker === 0xd8 || marker === 0xd9) {
-      i += 2;
-      continue;
-    }
-    if (i + 3 >= bytes.length) break;
-    const segmentLength = (bytes[i + 2] << 8) | bytes[i + 3];
-    if (
-      marker === 0xc0 ||
-      marker === 0xc1 ||
-      marker === 0xc2 ||
-      marker === 0xc3
-    ) {
-      if (i + 8 < bytes.length) {
-        const height = (bytes[i + 5] << 8) | bytes[i + 6];
-        const width = (bytes[i + 7] << 8) | bytes[i + 8];
-        if (width > 0 && height > 0) {
-          return { width, height };
-        }
-      }
-      break;
-    }
-    if (segmentLength < 2) break;
-    i += 2 + segmentLength;
-  }
-  return null;
-}
-
-function parseDataUrlImage(dataUrl: string): ExtractedPdfImage | null {
-  const match = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/i.exec(dataUrl.trim());
-  if (!match) return null;
-
-  const mime = match[1].toLowerCase();
-  const base64Body = match[2];
-  if (!base64Body) return null;
-
-  try {
-    const bytes = base64ToUint8Array(base64Body);
-    if (mime.includes('jpeg') || mime.includes('jpg')) {
-      const dims = getJpegDimensions(bytes);
-      if (!dims) return null;
-      return {
-        data: bytes,
-        width: dims.width,
-        height: dims.height,
-        filter: '/DCTDecode',
-        colorSpace: '/DeviceRGB',
-        bitsPerComponent: 8,
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function latin1BytesToBinaryString(bytes: Uint8Array): string {
-  let out = '';
-  const chunkSize = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    const slice = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
-    out += String.fromCharCode.apply(null, Array.from(slice));
-  }
-  return out;
-}
-
-function fitWithinBox(
-  naturalW: number,
-  naturalH: number,
-  maxW: number,
-  maxH: number
-): { drawW: number; drawH: number } {
-  const safeW = Math.max(1, naturalW);
-  const safeH = Math.max(1, naturalH);
-  const ratio = Math.min(maxW / safeW, maxH / safeH, 1);
-  return {
-    drawW: Math.max(28, Number((safeW * ratio).toFixed(2))),
-    drawH: Math.max(28, Number((safeH * ratio).toFixed(2))),
-  };
-}
-
 export function exportEntriesToPdf(entries: EquipmentEntry[]): string {
   const filename = `${formatTodayStamp()}.pdf`;
+  const generatedLabel = new Date().toLocaleString('en-GB');
 
-  const pageWidth = 612;
-  const pageHeight = 842;
-  const marginLeft = 36;
-  const contentWidth = pageWidth - marginLeft * 2;
-  const topY = 796;
-  const bottomLimit = 62;
-  const lineHeight = 14;
-  const maxImgW = 160;
-  const maxImgH = 110;
+  const rowsHtml = entries
+    .map((entry, idx) => {
+      const sources = getEntryPhotoSources(entry);
+      const photosHtml =
+        sources.length > 0
+          ? `<div class="photos-grid">${sources
+              .map((src, pIdx) => {
+                const isHttp =
+                  src.startsWith('http://') || src.startsWith('https://');
+                return `<div class="photo-card">
+                  <img src="${escapeHtml(src)}" alt="Photo ${pIdx + 1}" />
+                  ${
+                    isHttp
+                      ? `<a href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer">Open Link ${pIdx + 1}</a>`
+                      : `<span>Photo #${pIdx + 1}</span>`
+                  }
+                </div>`;
+              })
+              .join('')}</div>`
+          : '<span class="no-photo">No Photo</span>';
 
-  interface PageStream {
-    ops: string[];
-    xObjects: Array<{ name: string; objNum: number }>;
-  }
+      return `<tr>
+        <td class="col-num">${idx + 1}</td>
+        <td>
+          <div class="wo">${escapeHtml(entry.workOrderNumber || '-')}</div>
+          <div class="sub">Asset: <strong>${escapeHtml(entry.assetId || '-')}</strong></div>
+          <div class="sub">Date: ${escapeHtml(entry.date || '-')}</div>
+        </td>
+        <td>
+          <div><strong>Platform:</strong> ${escapeHtml(entry.platform || '-')}</div>
+          <div><strong>Division:</strong> ${escapeHtml(entry.division || '-')}</div>
+        </td>
+        <td>
+          <div><strong>To:</strong> ${escapeHtml(entry.receivedTo || '-')}</div>
+          <div><strong>By:</strong> ${escapeHtml(entry.receivedBy || '-')}</div>
+          <div><strong>Phone:</strong> ${escapeHtml(entry.phone || '-')}</div>
+        </td>
+        <td class="col-notes">${escapeHtml(entry.notes || '-')}</td>
+        <td class="col-photos">${photosHtml}</td>
+      </tr>`;
+    })
+    .join('');
 
-  const pages: PageStream[] = [{ ops: [], xObjects: [] }];
-  let currentPageIdx = 0;
-  let cursorY = topY;
-  let imageCounter = 0;
-  const imageObjects: Array<{
-    objNum: number;
-    img: ExtractedPdfImage;
-  }> = [];
-
-  let nextObjNum = 4;
-  const fontObjNum = 3;
-
-  const ensureSpace = (neededHeight: number) => {
-    if (cursorY - neededHeight < bottomLimit) {
-      pages.push({ ops: [], xObjects: [] });
-      currentPageIdx = pages.length - 1;
-      cursorY = topY;
+  const reportHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>EntryPro Register - ${escapeHtml(filename)}</title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 12mm;
     }
-  };
-
-  const drawHorizontalRule = (yPos: number, r = 0.75, g = 0.8, b = 0.86, width = 0.8) => {
-    const page = pages[currentPageIdx];
-    page.ops.push(
-      `q ${r} ${g} ${b} RG ${width} w ${marginLeft} ${yPos.toFixed(2)} m ${(marginLeft + contentWidth).toFixed(2)} ${yPos.toFixed(2)} l S Q`
-    );
-  };
-
-  const drawHeaderBanner = (yPos: number, height: number) => {
-    const page = pages[currentPageIdx];
-    const bottomY = yPos - height + 8;
-    page.ops.push(
-      `q 0.12 0.23 0.37 rg ${marginLeft} ${bottomY.toFixed(2)} ${contentWidth} ${height} re f Q`
-    );
-  };
-
-  const addTitleBanner = (title: string, subtitle: string) => {
-    ensureSpace(46);
-    drawHeaderBanner(cursorY, 36);
-    const page = pages[currentPageIdx];
-    page.ops.push(
-      `q 1 1 1 rg BT /F1 13 Tf ${(marginLeft + 10).toFixed(2)} ${(cursorY - 6).toFixed(2)} (${escapePdfText(title)}) Tj ET Q`
-    );
-    page.ops.push(
-      `q 0.85 0.9 0.96 rg BT /F1 8.5 Tf ${(marginLeft + 10).toFixed(2)} ${(cursorY - 20).toFixed(2)} (${escapePdfText(subtitle)}) Tj ET Q`
-    );
-    cursorY -= 44;
-  };
-
-  const addTextLine = (
-    text: string,
-    options?: {
-      fontSize?: number;
-      indent?: number;
-      r?: number;
-      g?: number;
-      b?: number;
-      extraSpaceAfter?: number;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
     }
-  ) => {
-    const fontSize = options?.fontSize ?? 9.5;
-    const indent = options?.indent ?? 0;
-    const r = options?.r ?? 0.12;
-    const g = options?.g ?? 0.15;
-    const b = options?.b ?? 0.2;
-    const extraAfter = options?.extraSpaceAfter ?? 0;
-
-    ensureSpace(lineHeight + extraAfter);
-    const page = pages[currentPageIdx];
-    const safe = escapePdfText(text);
-    const xPos = marginLeft + indent;
-    page.ops.push(
-      `q ${r} ${g} ${b} rg BT /F1 ${fontSize} Tf ${xPos.toFixed(2)} ${cursorY.toFixed(2)} Td (${safe}) Tj ET Q`
-    );
-    cursorY -= lineHeight + extraAfter;
-  };
-
-  const addWrappedLines = (
-    prefixLabel: string,
-    valueText: string,
-    options?: {
-      fontSize?: number;
-      indent?: number;
-      maxChars?: number;
-      r?: number;
-      g?: number;
-      b?: number;
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e3a5f;
+      color: #ffffff;
+      padding: 14px 18px;
+      border-radius: 8px;
+      margin-bottom: 14px;
     }
-  ) => {
-    const fontSize = options?.fontSize ?? 9.5;
-    const indent = options?.indent ?? 8;
-    const maxChars = options?.maxChars ?? 86;
-    const combined = `${prefixLabel}${valueText}`;
-    const wrapped = wrapPdfText(combined, maxChars);
+    .header h1 {
+      margin: 0 0 4px 0;
+      font-size: 18px;
+      letter-spacing: 0.2px;
+    }
+    .header p {
+      margin: 0;
+      font-size: 12px;
+      color: #dbeafe;
+    }
+    .print-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-print {
+      background: #ffffff;
+      color: #1e3a5f;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+    th {
+      background: #eff6ff;
+      color: #1e3a5f;
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 8px;
+      border: 1px solid #cbd5e1;
+    }
+    td {
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+      line-height: 1.45;
+    }
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+    tr {
+      page-break-inside: avoid;
+    }
+    .col-num {
+      width: 34px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .wo {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1e3a5f;
+      margin-bottom: 2px;
+    }
+    .sub {
+      font-size: 11px;
+      color: #334155;
+    }
+    .col-notes {
+      max-width: 170px;
+      word-break: break-word;
+    }
+    .col-photos {
+      width: 190px;
+    }
+    .photos-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .photo-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 3px;
+      background: #ffffff;
+      text-align: center;
+    }
+    .photo-card img {
+      display: block;
+      width: 82px;
+      height: 62px;
+      object-fit: cover;
+      border-radius: 4px;
+    }
+    .photo-card span,
+    .photo-card a {
+      display: block;
+      font-size: 9.5px;
+      color: #475569;
+      margin-top: 2px;
+      text-decoration: none;
+    }
+    .no-photo {
+      color: #94a3b8;
+      font-size: 11px;
+    }
+    @media print {
+      body { padding: 0; }
+      .no-print { display: none !important; }
+      .header {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      th, tr:nth-child(even) td {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>EntryPro — Lifting Equipment Register</h1>
+      <p>Generated: ${escapeHtml(generatedLabel)} &nbsp;|&nbsp; Total Records: ${entries.length}</p>
+    </div>
+    <div class="print-actions no-print">
+      <button class="btn-print" onclick="window.print()">Save as PDF / Print</button>
+    </div>
+  </div>
 
-    wrapped.forEach((line, i) => {
-      addTextLine(i === 0 ? line : `   ${line}`, {
-        fontSize,
-        indent,
-        r: options?.r ?? 0.14,
-        g: options?.g ?? 0.18,
-        b: options?.b ?? 0.24,
-      });
+  <table>
+    <thead>
+      <tr>
+        <th class="col-num">#</th>
+        <th>Work Order &amp; Asset</th>
+        <th>Location &amp; Division</th>
+        <th>Handover Details</th>
+        <th>Notes</th>
+        <th>Attached Photos</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>
+
+  <script>
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        window.print();
+      }, 350);
     });
-  };
+  </script>
+</body>
+</html>`;
 
-  addTitleBanner(
-    'EntryPro - Lifting Equipment Register',
-    `Generated: ${new Date().toLocaleString('en-GB')}  |  Total Records: ${entries.length}`
-  );
-
-  entries.forEach((entry, idx) => {
-    const sources = getEntryPhotoSources(entry);
-    const urlSources = sources.filter(
-      (s) => s.startsWith('http://') || s.startsWith('https://')
-    );
-    const embeddedImages = sources
-      .filter((s) => s.startsWith('data:image/'))
-      .map(parseDataUrlImage)
-      .filter((img): img is ExtractedPdfImage => img !== null);
-
-    ensureSpace(lineHeight * 5 + 14);
-
-    // Record section header bar
-    const sectionTop = cursorY + 4;
-    const page = pages[currentPageIdx];
-    page.ops.push(
-      `q 0.93 0.95 0.98 rg ${marginLeft} ${(sectionTop - 16).toFixed(2)} ${contentWidth} 18 re f Q`
-    );
-    drawHorizontalRule(sectionTop + 2, 0.2, 0.35, 0.55, 1);
-
-    addTextLine(
-      `#${idx + 1}   |   Work Order: ${entry.workOrderNumber || '-'}   |   Asset ID: ${entry.assetId || '-'}   |   Date: ${entry.date || '-'}`,
-      { fontSize: 10, indent: 6, r: 0.08, g: 0.18, b: 0.34, extraSpaceAfter: 3 }
-    );
-
-    addWrappedLines(
-      'Platform / Facility: ',
-      `${entry.platform || '-'}    |    Division: ${entry.division || '-'}`,
-      { indent: 8, maxChars: 88 }
-    );
-
-    addWrappedLines(
-      'Received To: ',
-      `${entry.receivedTo || '-'}    |    Received By: ${entry.receivedBy || '-'}    |    Phone: ${entry.phone || '-'}`,
-      { indent: 8, maxChars: 88 }
-    );
-
-    if (entry.notes) {
-      addWrappedLines('Notes: ', entry.notes, {
-        indent: 8,
-        maxChars: 88,
-        r: 0.25,
-        g: 0.28,
-        b: 0.34,
-      });
-    }
-
-    if (urlSources.length > 0) {
-      urlSources.forEach((url, uIdx) => {
-        addWrappedLines(`Photo Link ${uIdx + 1}: `, url, {
-          fontSize: 8.5,
-          indent: 8,
-          maxChars: 96,
-          r: 0.09,
-          g: 0.34,
-          b: 0.62,
-        });
-      });
-    }
-
-    embeddedImages.forEach((img, imgIdx) => {
-      const { drawW, drawH } = fitWithinBox(
-        img.width,
-        img.height,
-        maxImgW,
-        maxImgH
-      );
-      ensureSpace(drawH + 26);
-
-      addTextLine(`Attached Photo #${imgIdx + 1}:`, {
-        fontSize: 8.5,
-        indent: 8,
-        r: 0.3,
-        g: 0.35,
-        b: 0.42,
-        extraSpaceAfter: 2,
-      });
-
-      imageCounter += 1;
-      const xObjName = `/Im${imageCounter}`;
-      const imgObjNum = nextObjNum++;
-      imageObjects.push({ objNum: imgObjNum, img });
-
-      const currentPage = pages[currentPageIdx];
-      currentPage.xObjects.push({ name: xObjName, objNum: imgObjNum });
-
-      const imgX = marginLeft + 8;
-      const imgBottomY = cursorY - drawH;
-
-      // Subtle border around image
-      currentPage.ops.push(
-        `q 0.72 0.76 0.82 RG 0.8 w ${(imgX - 2).toFixed(2)} ${(imgBottomY - 2).toFixed(2)} ${(drawW + 4).toFixed(2)} ${(drawH + 4).toFixed(2)} re S Q`
-      );
-      currentPage.ops.push(
-        `q ${drawW} 0 0 ${drawH} ${imgX.toFixed(2)} ${imgBottomY.toFixed(2)} cm ${xObjName} Do Q`
-      );
-
-      cursorY = imgBottomY - 12;
-    });
-
-    cursorY -= 4;
-    drawHorizontalRule(cursorY + 6, 0.82, 0.85, 0.89, 0.7);
-    cursorY -= 8;
-  });
-
-  // Add page footer and page numbers to every page
-  const totalPages = pages.length;
-  pages.forEach((page, idx) => {
-    const footerY = 34;
-    page.ops.push(
-      `q 0.78 0.82 0.88 RG 0.6 w ${marginLeft} ${(footerY + 12).toFixed(2)} m ${(marginLeft + contentWidth).toFixed(2)} ${(footerY + 12).toFixed(2)} l S Q`
-    );
-    page.ops.push(
-      `q 0.42 0.47 0.55 rg BT /F1 8 Tf ${marginLeft} ${footerY} Td (${escapePdfText('EntryPro - Lifting Equipment Register')}) Tj ET Q`
-    );
-    const pageLabel = `Page ${idx + 1} of ${totalPages}`;
-    page.ops.push(
-      `q 0.42 0.47 0.55 rg BT /F1 8 Tf ${(marginLeft + contentWidth - 58).toFixed(2)} ${footerY} Td (${escapePdfText(pageLabel)}) Tj ET Q`
-    );
-  });
-
-  // Build PDF objects
-  const pageObjNums: number[] = [];
-  const contentObjNums: number[] = [];
-
-  for (let i = 0; i < pages.length; i++) {
-    pageObjNums.push(nextObjNum++);
-    contentObjNums.push(nextObjNum++);
+  const printWindow = window.open('', '_blank');
+  if (printWindow) {
+    printWindow.document.open();
+    printWindow.document.write(reportHtml);
+    printWindow.document.close();
+    return filename;
   }
 
-  const catalogObjNum = 1;
-  const pagesObjNum = 2;
+  // Fallback if popup is blocked on mobile browser
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
 
-  const objMap = new Map<number, string>();
-  objMap.set(
-    catalogObjNum,
-    `${catalogObjNum} 0 obj\n<< /Type /Catalog /Pages ${pagesObjNum} 0 R >>\nendobj\n`
-  );
-  objMap.set(
-    pagesObjNum,
-    `${pagesObjNum} 0 obj\n<< /Type /Pages /Kids [${pageObjNums
-      .map((n) => `${n} 0 R`)
-      .join(' ')}] /Count ${pageObjNums.length} >>\nendobj\n`
-  );
-  objMap.set(
-    fontObjNum,
-    `${fontObjNum} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n`
-  );
-
-  for (const item of imageObjects) {
-    const binStr = latin1BytesToBinaryString(item.img.data);
-    objMap.set(
-      item.objNum,
-      `${item.objNum} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${item.img.width} /Height ${item.img.height} /ColorSpace ${item.img.colorSpace} /BitsPerComponent ${item.img.bitsPerComponent} /Filter ${item.img.filter} /Length ${binStr.length} >>\nstream\n${binStr}\nendstream\nendobj\n`
-    );
+  const doc = iframe.contentWindow?.document;
+  if (doc) {
+    doc.open();
+    doc.write(reportHtml);
+    doc.close();
+    window.setTimeout(() => {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+      window.setTimeout(() => {
+        document.body.removeChild(iframe);
+      }, 2000);
+    }, 400);
   }
 
-  pages.forEach((page, idx) => {
-    const pageObjNum = pageObjNums[idx];
-    const contentObjNum = contentObjNums[idx];
-    const streamStr = page.ops.join('\n');
-
-    const xObjEntries = page.xObjects
-      .map((x) => `${x.name} ${x.objNum} 0 R`)
-      .join(' ');
-    const xObjDict = xObjEntries ? ` /XObject << ${xObjEntries} >>` : '';
-
-    objMap.set(
-      pageObjNum,
-      `${pageObjNum} 0 obj\n<< /Type /Page /Parent ${pagesObjNum} 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Contents ${contentObjNum} 0 R /Resources << /Font << /F1 ${fontObjNum} 0 R >>${xObjDict} >> >>\nendobj\n`
-    );
-    objMap.set(
-      contentObjNum,
-      `${contentObjNum} 0 obj\n<< /Length ${streamStr.length} >>\nstream\n${streamStr}\nendstream\nendobj\n`
-    );
-  });
-
-  const totalObjs = nextObjNum - 1;
-  let pdfBinary = '%PDF-1.4\n';
-  const offsets: number[] = [0];
-
-  for (let objId = 1; objId <= totalObjs; objId++) {
-    offsets.push(pdfBinary.length);
-    pdfBinary += objMap.get(objId) ?? '';
-  }
-
-  const xrefStart = pdfBinary.length;
-  pdfBinary += `xref\n0 ${totalObjs + 1}\n`;
-  pdfBinary += '0000000000 65535 f \n';
-  for (let objId = 1; objId <= totalObjs; objId++) {
-    pdfBinary += `${String(offsets[objId]).padStart(10, '0')} 00000 n \n`;
-  }
-  pdfBinary += `trailer\n<< /Size ${totalObjs + 1} /Root ${catalogObjNum} 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
-
-  const outBytes = new Uint8Array(pdfBinary.length);
-  for (let i = 0; i < pdfBinary.length; i++) {
-    outBytes[i] = pdfBinary.charCodeAt(i) & 0xff;
-  }
-
-  const blob = new Blob([outBytes], { type: 'application/pdf' });
-  triggerBlobDownload(blob, filename);
   return filename;
 }
