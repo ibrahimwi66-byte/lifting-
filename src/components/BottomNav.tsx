@@ -20,16 +20,16 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       <div className="grid grid-cols-4 items-center h-14 px-1">
         <button
           type="button"
-          onClick={() => onSelectTab('New Entry')}
-          aria-current={activeTab === 'New Entry' ? 'page' : undefined}
+          onClick={() => onSelectTab('new-entry')}
+          aria-current={activeTab === 'new-entry' ? 'page' : undefined}
           className={`flex flex-col items-center justify-center min-h-[44px] transition-colors ${
-            activeTab === 'New Entry'
+            activeTab === 'new-entry'
               ? 'text-primary font-bold'
               : 'text-on-surface-variant hover:text-on-surface font-medium'
           }`}
         >
           <span className="material-symbols-outlined text-[22px]">
-            {activeTab === 'New Entry' ? 'post_add' : 'handyman'}
+            {activeTab === 'new-entry' ? 'post_add' : 'handyman'}
           </span>
           <span className="text-[11px] leading-tight mt-0.5 whitespace-nowrap">New Entry</span>
         </button>
