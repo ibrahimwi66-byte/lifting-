@@ -286,4 +286,377 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEYS.EMAIL_
+      localStorage.setItem(STORAGE_KEYS.EMAIL_RECIPIENT, JSON.stringify(emailRecipient));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [emailRecipient]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeToWorkspaceEntries(SHARED_WORKSPACE_CODE, (cloudEntries) => {
+      if (cloudEntries.length > 0) {
+        setEntries(cloudEntries);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!newEntryModalOpen && !pendingShare) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNewEntryModalOpen(false);
+        setPendingShare(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [newEntryModalOpen, pendingShare]);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    setToastVisible(true);
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastVisible(false);
+    }, 2800);
+  }, []);
+
+  const recordActivity = useCallback(
+    (
+      category: ActivityCategory,
+      title: string,
+      detail: string,
+      workOrderNumber?: string
+    ) => {
+      const now = new Date();
+      const timeLabel = `Today, ${now.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      })}`;
+      const item: ActivityLogItem = {
+        id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        category,
+        title,
+        detail,
+        workOrderNumber,
+        timestamp: timeLabel,
+        isoTime: now.toISOString(),
+      };
+      setActivities((prev) => [item, ...prev].slice(0, 60));
+    },
+    []
+  );
+
+  const handleOpenNewEntry = useCallback(() => {
+    setNewEntryModalOpen(true);
+  }, []);
+
+  const handleSelectNavigationTab = useCallback(
+    (tab: ActiveTab) => {
+      if (tab === 'new-entry') {
+        handleOpenNewEntry();
+        return;
+      }
+      setActiveTab(tab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [handleOpenNewEntry]
+  );
+
+  const handleAddEntry = async (entry: EquipmentEntry) => {
+    setEntries((prev) => [entry, ...prev]);
+    setNewEntryModalOpen(false);
+    setActiveTab('register');
+    showToast(`Saved ${entry.assetId} · View Register`);
+    try {
+      await syncEntryToCloud(SHARED_WORKSPACE_CODE, entry);
+      showToast(`Saved & synced ${entry.assetId}`);
+    } catch (error: any) {
+      console.error('Cloud sync failed on add:', error);
+      const reason = error?.message ? ` (${error.message})` : '';
+      showToast(`Saved locally only — Cloud sync failed${reason}`);
+    }
+  };
+
+  const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
+    setEntries((prev) =>
+      prev.map((item) => (item.id === updatedEntry.id ? updatedEntry : item))
+    );
+    setActiveTab('register');
+    showToast(`Updated ${updatedEntry.assetId}`);
+    try {
+      await syncEntryToCloud(SHARED_WORKSPACE_CODE, updatedEntry);
+      showToast(`Updated & synced ${updatedEntry.assetId}`);
+    } catch (error: any) {
+      console.error('Cloud sync failed on update:', error);
+      const reason = error?.message ? ` (${error.message})` : '';
+      showToast(`Updated locally only — Cloud sync failed${reason}`);
+    }
+  };
+
+  const handleDeleteEntry = (id: string) => {
+    const target = entries.find((e) => e.id === id);
+    setEntries((prev) => prev.filter((e) => e.id !== id));
+    setSelectedIds((prev) => prev.filter((item) => item !== id));
+    deleteEntryFromCloud(SHARED_WORKSPACE_CODE, id).catch(console.error);
+    if (target) {
+      recordActivity(
+        'entry',
+        'Manifest Entry Removed',
+        `${target.platform} · ${target.receivedTo}`,
+        target.workOrderNumber
+      );
+      showToast(`Removed ${target.workOrderNumber}`);
+    }
+  };
+
+  const handleToggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleSelectAllVisible = (visibleIds: string[]) => {
+    setSelectedIds(visibleIds);
+  };
+
+  const handleClearSelection = () => {
+    setSelectedIds([]);
+  };
+
+  const handleDownloadExcel = (subset: EquipmentEntry[]) => {
+    if (subset.length === 0) {
+      showToast('No records available to export');
+      return;
+    }
+    const filename = exportEntriesToExcel(subset);
+    recordActivity(
+      'export',
+      'Excel Register Exported',
+      `Downloaded ${filename}`
+    );
+    showToast(`Downloaded ${filename}`);
+  };
+
+  const handleDownloadPdf = (subset: EquipmentEntry[]) => {
+    if (subset.length === 0) {
+      showToast('No records available to export');
+      return;
+    }
+    const filename = exportEntriesToPdf(subset);
+    recordActivity(
+      'export',
+      'PDF Report Exported',
+      `Downloaded ${filename}`
+    );
+    showToast(`Downloaded ${filename}`);
+  };
+
+  const executeDownloadThenOpenApp = async (
+    channel: ShareChannel,
+    subset: EquipmentEntry[],
+    recipient: string,
+    format: ShareFileFormat
+  ) => {
+    const filename =
+      format === 'pdf' ? exportEntriesToPdf(subset) : exportEntriesToExcel(subset);
+    const shareFile = buildShareFileObject(subset, format);
+    const cleanedRecipient = recipient.trim();
+    showToast(`Downloading ${filename}...`);
+
+    if (channel === 'email') {
+      try {
+        const navAny = navigator as Navigator & {
+          canShare?: (data: ShareData) => boolean;
+        };
+        if (
+          typeof navigator.share === 'function' &&
+          typeof navAny.canShare === 'function' &&
+          navAny.canShare({ files: [shareFile] })
+        ) {
+          await navigator.share({
+            files: [shareFile],
+            title: shareFile.name,
+          });
+          recordActivity(
+            'share',
+            `${format.toUpperCase()} File Shared`,
+            `Shared ${shareFile.name}`
+          );
+          return;
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    window.setTimeout(() => {
+      const fileLabelText = `File ready: ${shareFile.name}`;
+      if (channel === 'whatsapp') {
+        openWhatsAppDirect(fileLabelText, cleanedRecipient);
+        recordActivity(
+          'share',
+          `${format.toUpperCase()} Downloaded for WhatsApp`,
+          `Downloaded ${filename}`
+        );
+      } else {
+        openMailDirect(cleanedRecipient, shareFile.name, fileLabelText);
+        recordActivity(
+          'share',
+          `${format.toUpperCase()} Downloaded for Email`,
+          `Downloaded ${filename}`
+        );
+      }
+      showToast(`Downloaded ${filename} — attach file`);
+    }, 650);
+  };
+
+  const handleRequestShareWhatsApp = (
+    subset: EquipmentEntry[],
+    recipient?: string,
+    format?: ShareFileFormat,
+    promptForFormat = true
+  ) => {
+    if (subset.length === 0) {
+      showToast('No records available to share');
+      return;
+    }
+    const resolvedRecipient = (recipient ?? waRecipient).trim();
+    if (promptForFormat && !format) {
+      setPendingShare({
+        channel: 'whatsapp',
+        subset,
+        recipient: resolvedRecipient,
+      });
+      return;
+    }
+    void executeDownloadThenOpenApp(
+      'whatsapp',
+      subset,
+      resolvedRecipient,
+      format ?? exportFormat
+    );
+  };
+
+  const handleRequestShareEmail = (
+    subset: EquipmentEntry[],
+    recipientEmail?: string,
+    format?: ShareFileFormat,
+    promptForFormat = true
+  ) => {
+    if (subset.length === 0) {
+      showToast('No records available to share');
+      return;
+    }
+    const resolvedEmail = (recipientEmail ?? emailRecipient).trim();
+    if (promptForFormat && !format) {
+      setPendingShare({
+        channel: 'email',
+        subset,
+        recipient: resolvedEmail,
+      });
+      return;
+    }
+    void executeDownloadThenOpenApp(
+      'email',
+      subset,
+      resolvedEmail,
+      format ?? exportFormat
+    );
+  };
+
+  const handleConfirmPendingShare = (chosenFormat: ShareFileFormat) => {
+    if (!pendingShare) return;
+    const current = pendingShare;
+    setExportFormat(chosenFormat);
+    setPendingShare(null);
+    void executeDownloadThenOpenApp(
+      current.channel,
+      current.subset,
+      current.recipient,
+      chosenFormat
+    );
+  };
+
+  const handleDeleteActivity = (id: string) => {
+    setActivities((prev) => prev.filter((item) => item.id !== id));
+    showToast('Activity entry deleted');
+  };
+
+  const handleClearActivities = (category: 'all' | ActivityCategory = 'all') => {
+    if (category === 'all') {
+      setActivities([]);
+      showToast('All activity history cleared');
+    } else {
+      setActivities((prev) => prev.filter((item) => item.category !== category));
+      showToast(`Cleared ${category} activity history`);
+    }
+  };
+
+  const handleResetDemoData = () => {
+    setEntries(INITIAL_ENTRIES);
+    setActivities(INITIAL_ACTIVITY);
+    setSelectedIds([]);
+    showToast('Sample register records restored');
+  };
+
+  const effectiveActiveTab: ActiveTab = newEntryModalOpen ? 'new-entry' : activeTab;
+
+  return (
+    <div className="min-h-dvh flex flex-col bg-surface text-on-surface">
+      <Header
+        activeTab={effectiveActiveTab}
+        onSelectTab={handleSelectNavigationTab}
+        entryCount={entries.length}
+        profile={profile}
+        onOpenProfile={() => setProfileModalOpen(true)}
+      />
+
+      <div
+        role="status"
+        aria-live="polite"
+        className={`no-print fixed top-16 md:top-20 left-1/2 -translate-x-1/2 z-50 transition-all duration-200 ${
+          toastVisible
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 -translate-y-2 pointer-events-none'
+        }`}
+      >
+        <div className="flex items-center gap-2 bg-inverse-surface text-inverse-on-surface px-4 py-2 rounded-full shadow-xl max-w-[90vw]">
+          <span className="material-symbols-outlined text-tertiary-fixed-dim text-[18px] shrink-0">
+            check_circle
+          </span>
+          <span className="text-xs font-medium tracking-wide truncate">{toastMessage}</span>
+        </div>
+      </div>
+
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-14 md:pt-16 pb-20 md:pb-10">
+        {activeTab === 'register' && (
+          <RegisterView
+            entries={entries}
+            selectedIds={selectedIds}
+            onToggleSelect={handleToggleSelect}
+            onSelectAllVisible={handleSelectAllVisible}
+            onClearSelection={handleClearSelection}
+            onUpdateEntry={handleUpdateEntry}
+            onDeleteEntry={handleDeleteEntry}
+            onDownloadExcel={handleDownloadExcel}
+            onDownloadPdf={handleDownloadPdf}
+            onShareWhatsApp={(subset) =>
+              handleRequestShareWhatsApp(subset, waRecipient, undefined, true)
+            }
+            onShareEmail={(subset) =>
+              handleRequestShareEmail(subset, emailRecipient, undefined, true)
+            }
+            onAddNewClick={handleOpenNewEntry}
+            onShowToast={showToast}
+          />
+        )}
+        {activeTab === 'export-and-share' && (
+          <ExportShareView
+            entries={entries}
