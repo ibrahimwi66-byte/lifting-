@@ -12,7 +12,7 @@ import {
   ActiveTab,
   ActivityCategory,
   ActivityLogItem,
-  EquipmentEntry,
+  New EntryEntry,
   InspectorProfile,
 } from './types/register';
 import {
@@ -48,7 +48,7 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('register');
-  const [entries, setEntries] = useState<EquipmentEntry[]>(() =>
+  const [entries, setEntries] = useState<New EntryEntry[]>(() =>
     loadFromStorage(STORAGE_KEYS.ENTRIES, INITIAL_ENTRIES)
   );
   const [activities, setActivities] = useState<ActivityLogItem[]>(() =>
@@ -129,7 +129,7 @@ export default function App() {
     []
   );
 
-  const handleAddEntry = async (entry: EquipmentEntry) => {
+  const handleAddEntry = async (entry: New EntryEntry) => {
   setEntries((prev) => [entry, ...prev]);
   setActiveTab('register');
   showToast(`Saved ${entry.assetId} · View Register`, entry.id);
@@ -144,7 +144,7 @@ export default function App() {
   }
 };
 
-const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
+const handleUpdateEntry = async (updatedEntry: New EntryEntry) => {
   setEntries((prev) =>
     prev.map((item) => (item.id === updatedEntry.id ? updatedEntry : item))
   );
@@ -192,7 +192,7 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
     setSelectedIds([]);
   };
 
-  const handleDownloadExcel = (subset: EquipmentEntry[]) => {
+  const handleDownloadExcel = (subset: New EntryEntry[]) => {
     if (subset.length === 0) {
       showToast('No records available to export');
       return;
@@ -206,7 +206,7 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
     showToast(`Downloaded ${filename}`);
   };
 
-  const handleDownloadPdf = (subset: EquipmentEntry[]) => {
+  const handleDownloadPdf = (subset: New EntryEntry[]) => {
     if (subset.length === 0) {
       showToast('No records available to export');
       return;
@@ -221,7 +221,7 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
   };
 
   const handleShareWhatsApp = async (
-    subset: EquipmentEntry[],
+    subset: New EntryEntry[],
     recipient = '+1 (555) 948-2201'
   ) => {
     if (subset.length === 0) {
@@ -245,7 +245,7 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
   };
 
   const handleShareEmail = async (
-    subset: EquipmentEntry[],
+    subset: New EntryEntry[],
     recipientEmail = 'dispatch@logistics.com'
   ) => {
     if (subset.length === 0) {
@@ -254,7 +254,7 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
     }
     const summary = buildManifestSummaryText(subset);
     await copyToClipboard(summary);
-    const subject = `EntryPro Lifting Equipment Register (${subset.length} records)`;
+    const subject = `EntryPro Lifting New Entry Register (${subset.length} records)`;
     const mailtoUrl = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(summary)}`;
@@ -321,7 +321,7 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
       </div>
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-14 md:pt-16 pb-20 md:pb-10">
-        {activeTab === 'equipment' && (
+        {activeTab === 'New Entry' && (
           <NewEntryView
             profile={profile}
             onAddEntry={handleAddEntry}
@@ -342,7 +342,7 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
             onDownloadPdf={handleDownloadPdf}
             onShareWhatsApp={(subset) => handleShareWhatsApp(subset)}
             onShareEmail={(subset) => handleShareEmail(subset)}
-            onAddNewClick={() => setActiveTab('equipment')}
+            onAddNewClick={() => setActiveTab('New Entry')}
             onShowToast={showToast}
           />
         )}
