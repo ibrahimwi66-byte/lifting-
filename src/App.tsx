@@ -129,7 +129,8 @@ function buildShareFileObject(
       val
         .replace(/[^\x20-\x7E]/g, '?')
         .replace(/\\/g, '\\\\')
-        .replace(/\(/g, '\\(') .replace(/\)/g, '\\)');
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
 
     const ops: string[] = ['BT', '/F1 10 Tf', '40 790 Td', '14 TL'];
     lines.slice(0, 48).forEach((line, i) => {
@@ -206,7 +207,8 @@ function buildShareFileObject(
         `<Row>${r
           .map((c) =>
             typeof c === 'number'
-              ? `<Cell><Data ss:Type="Number">${c}</Data></Cell>` : `<Cell><Data ss:Type="String">${escapeXml(c)}</Data></Cell>`
+              ? `<Cell><Data ss:Type="Number">${c}</Data></Cell>`
+              : `<Cell><Data ss:Type="String">${escapeXml(c)}</Data></Cell>`
           )
           .join('')}</Row>`
     )
@@ -660,3 +662,149 @@ export default function App() {
         {activeTab === 'export-and-share' && (
           <ExportShareView
             entries={entries}
+            selectedIds={selectedIds}
+            waRecipient={waRecipient}
+            emailRecipient={emailRecipient}
+            exportFormat={exportFormat}
+            onChangeWaRecipient={setWaRecipient}
+            onChangeEmailRecipient={setEmailRecipient}
+            onChangeExportFormat={setExportFormat}
+            onDownloadExcel={handleDownloadExcel}
+            onDownloadPdf={handleDownloadPdf}
+            onShareWhatsApp={(subset, recipient, format) =>
+              handleRequestShareWhatsApp(subset, recipient, format ?? exportFormat, false)
+            }
+            onShareEmail={(subset, recipientEmail, format) =>
+              handleRequestShareEmail(
+                subset,
+                recipientEmail,
+                format ?? exportFormat,
+                false
+              )
+            }
+          />
+        )}
+        {activeTab === 'activity' && (
+          <ActivityView
+            activities={activities}
+            onJumpToRegister={() => setActiveTab('register')}
+            onDeleteActivity={handleDeleteActivity}
+            onClearActivities={handleClearActivities}
+          />
+        )}
+      </main>
+
+      {pendingShare && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose file format to share"
+          onClick={() => setPendingShare(null)}
+          className="no-print fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-surface text-on-surface border border-outline-variant/30 shadow-2xl p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-on-surface">
+                Choose File Format
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPendingShare(null)}
+                aria-label="Close format choice"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            <p className="text-xs text-on-surface-variant">
+              Download file first, then open{' '}
+              {pendingShare.channel === 'whatsapp' ? 'WhatsApp' : 'Email'}:
+            </p>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => handleConfirmPendingShare('excel')}
+                className="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/35 text-on-surface transition-colors"
+              >
+                <span className="material-symbols-outlined text-[24px] text-primary">
+                  table_view
+                </span>
+                <span className="text-xs font-bold">Excel (.xlsx)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleConfirmPendingShare('pdf')}
+                className="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/35 text-on-surface transition-colors"
+              >
+                <span className="material-symbols-outlined text-[24px] text-primary">
+                  picture_as_pdf
+                </span>
+                <span className="text-xs font-bold">PDF (.pdf)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {newEntryModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="New Equipment Entry"
+          onClick={() => setNewEntryModalOpen(false)}
+          className="no-print fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-4xl bg-surface text-on-surface rounded-2xl shadow-2xl border border-outline-variant/30 my-auto max-h-[90dvh] overflow-y-auto p-4 sm:p-6"
+          >
+            <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-outline-variant/25">
+              <h2 className="text-lg font-bold text-on-surface">New Entry</h2>
+              <button
+                type="button"
+                onClick={() => setNewEntryModalOpen(false)}
+                aria-label="Close New Entry modal"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
+              >
+                <span className="material-symbols-outlined text-[22px]">close</span>
+              </button>
+            </div>
+
+            <NewEntryView
+              profile={profile}
+              onAddEntry={handleAddEntry}
+              onShowToast={showToast}
+              onGoToRegister={() => setNewEntryModalOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      <BottomNav
+        activeTab={effectiveActiveTab}
+        onSelectTab={handleSelectNavigationTab}
+        entryCount={entries.length}
+      />
+
+      {profileModalOpen && (
+        <ProfileModal
+          profile={profile}
+          onSaveProfile={(next) => {
+            setProfile(next);
+            showToast('Inspector defaults updated');
+          }}
+          onResetDemoData={handleResetDemoData}
+          onClose={() => setProfileModalOpen(false)}
+        />
+      )}
+
+      <OfflineIndicator />
+    </div>
+  );
+}
