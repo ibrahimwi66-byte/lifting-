@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityView } from './components/ActivityView';
 import { BottomNav } from './components/BottomNav';
-import { ExportShareView } from './components/ExportShareView';
 import { Header } from './components/Header';
 import { NewEntryView } from './components/NewEntryView';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -33,8 +32,6 @@ const STORAGE_KEYS = {
 
 const SHARED_WORKSPACE_CODE = 'ENTRYPRO-SYNC';
 
-type ExportFileFormat = 'excel' | 'pdf';
-
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -57,7 +54,6 @@ export default function App() {
   const [profile, setProfile] = useState<InspectorProfile>(() =>
     loadFromStorage(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE)
   );
-  const [exportFormat, setExportFormat] = useState<ExportFileFormat>('excel');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string>('');
@@ -154,6 +150,10 @@ export default function App() {
     (tab: ActiveTab) => {
       if (tab === 'new-entry') {
         handleOpenNewEntry();
+        return;
+      }
+      if (tab === 'export-and-share') {
+        setActiveTab('register');
         return;
       }
       setActiveTab(tab);
@@ -314,26 +314,8 @@ export default function App() {
             onDeleteEntry={handleDeleteEntry}
             onDownloadExcel={handleDownloadExcel}
             onDownloadPdf={handleDownloadPdf}
-            onShareWhatsApp={() => {}}
-            onShareEmail={() => {}}
             onAddNewClick={handleOpenNewEntry}
             onShowToast={showToast}
-          />
-        )}
-        {activeTab === 'export-and-share' && (
-          <ExportShareView
-            entries={entries}
-            selectedIds={selectedIds}
-            waRecipient=""
-            emailRecipient=""
-            exportFormat={exportFormat}
-            onChangeWaRecipient={() => {}}
-            onChangeEmailRecipient={() => {}}
-            onChangeExportFormat={setExportFormat}
-            onDownloadExcel={handleDownloadExcel}
-            onDownloadPdf={handleDownloadPdf}
-            onShareWhatsApp={() => {}}
-            onShareEmail={() => {}}
           />
         )}
         {activeTab === 'activity' && (
