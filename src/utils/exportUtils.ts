@@ -92,7 +92,7 @@ function getEntryPhotoSummary(item: EquipmentEntry): string {
   if (sources.length === 0) return 'No Photo';
   return sources
     .map((src, idx) =>
-      src.startsWith('data:image/') ? `Photo ${idx + 1}` : src
+      src.startsWith('data:image/') ? `Attached Photo ${idx + 1}` : src
     )
     .join(' | ');
 }
@@ -141,25 +141,37 @@ export function exportEntriesToExcel(entries: EquipmentEntry[]): string {
   const rowsHtml = entries
     .map((item, idx) => {
       const sources = getEntryPhotoSources(item);
-      const hasPhotos = sources.length > 0;
-      const rowHeightStyle = hasPhotos ? ' style="height:82px;"' : ' style="height:28px;"';
+      const urlSources = sources.filter(
+        (src) => src.startsWith('http://') || src.startsWith('https://')
+      );
+      const dataSourcesCount = sources.filter((src) =>
+        src.startsWith('data:image/')
+      ).length;
 
-      const photoCellHtml = hasPhotos
-        ? sources
-            .map((src, pIdx) => {
-              const isHttp = src.startsWith('http://') || src.startsWith('https://');
-              const linkHtml = isHttp
-                ? `<div style="font-size:10px;margin-top:2px;"><a href="${escapeHtml(src)}">Link ${pIdx + 1}</a></div>`
-                : '';
-              return `<div style="display:inline-block;margin:2px;text-align:center;">
-                <img src="${escapeHtml(src)}" width="96" height="68" style="width:96px;height:68px;object-fit:cover;border:1px solid #cbd5e1;" />
-                ${linkHtml}
-              </div>`;
-            })
-            .join('')
-        : '<span style="color:#64748b;">No Photo</span>';
+      let photoCellHtml = '<span style="color:#64748b;">No Photo</span>';
 
-      return `<tr${rowHeightStyle}>
+      if (urlSources.length > 0 && dataSourcesCount > 0) {
+        const linksPart = urlSources
+          .map(
+            (u, i) =>
+              `<div><a href="${escapeHtml(u)}">Photo Link ${i + 1}</a></div>`
+          )
+          .join('');
+        photoCellHtml = `${linksPart}<div>${dataSourcesCount} Local Photo(s)</div>`;
+      } else if (urlSources.length > 0) {
+        photoCellHtml = urlSources
+          .map(
+            (u, i) =>
+              `<div><a href="${escapeHtml(u)}">Photo Link ${i + 1} (${escapeHtml(u)})</a></div>`
+          )
+          .join('');
+      } else if (dataSourcesCount > 0) {
+        photoCellHtml = `<strong>Attached (${dataSourcesCount} ${
+          dataSourcesCount === 1 ? 'Photo' : 'Photos'
+        })</strong>`;
+      }
+
+      return `<tr style="height:30px;">
         <td style="text-align:center;">${idx + 1}</td>
         <td>${escapeHtml(item.date || '')}</td>
         <td style="font-weight:bold;">${escapeHtml(item.workOrderNumber || '')}</td>
@@ -171,7 +183,7 @@ export function exportEntriesToExcel(entries: EquipmentEntry[]): string {
         <td>${escapeHtml(item.receivedBy || '')}</td>
         <td>${escapeHtml(item.notes || '')}</td>
         <td style="text-align:center;">${sources.length}</td>
-        <td style="min-width:120px;vertical-align:middle;">${photoCellHtml}</td>
+        <td>${photoCellHtml}</td>
       </tr>`;
     })
     .join('');
