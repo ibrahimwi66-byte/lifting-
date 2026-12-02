@@ -28,9 +28,8 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
   const [workOrderNumber, setWorkOrderNumber] = useState<string>('');
   const [division, setDivision] = useState<string>('');
   const [receivedTo, setReceivedTo] = useState<string>('');
-  const [receivedBy, setReceivedBy] = useState<string>(
-    `${profile.name} (${profile.badgeId})`
-  );
+  const [phone, setPhone] = useState<string>('');
+  const [receivedBy, setReceivedBy] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -39,13 +38,11 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-
     const remainingSlots = 3 - photos.length;
     if (remainingSlots <= 0) {
       onShowToast('Maximum of 3 equipment photos reached');
       return;
     }
-
     const selectedFiles = Array.from(files).slice(0, remainingSlots);
     selectedFiles.forEach((file) => {
       const reader = new FileReader();
@@ -56,7 +53,6 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
       };
       reader.readAsDataURL(file);
     });
-
     e.target.value = '';
   };
 
@@ -77,6 +73,7 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
     setWorkOrderNumber('');
     setDivision('');
     setReceivedTo('');
+    setPhone('');
     setReceivedBy('');
     setNotes('');
     setPhotos([]);
@@ -88,7 +85,6 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
   const handleSave = () => {
     const resolvedPlatform = platform.trim();
     const nextErrors: Record<string, string> = {};
-
     if (!date) nextErrors.date = 'Select a date';
     if (!resolvedPlatform) nextErrors.platform = 'Enter a platform / facility';
     if (!workOrderNumber.trim()) nextErrors.workOrderNumber = 'Enter a Work Order Number';
@@ -103,7 +99,7 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
     }
 
     const formattedWo = workOrderNumber.trim().toUpperCase();
-    const newEntry: EquipmentEntry = {
+    const newEntry = {
       id: `entry-${Date.now()}`,
       workOrderNumber: formattedWo,
       date,
@@ -111,11 +107,12 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
       platform: resolvedPlatform,
       division: division.trim(),
       receivedTo: receivedTo.trim(),
+      phone: phone.trim() || undefined,
       receivedBy: receivedBy.trim(),
       photos,
       notes: notes.trim() || undefined,
       createdAt: new Date().toISOString(),
-    };
+    } as EquipmentEntry;
 
     onAddEntry(newEntry);
     setLastSavedWo(formattedWo);
@@ -123,6 +120,7 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
     setWorkOrderNumber('');
     setDivision('');
     setReceivedTo('');
+    setPhone('');
     setNotes('');
     setPhotos([]);
     setErrors({});
@@ -134,13 +132,12 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
       <div className="pt-4 pb-3 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
         <div>
           <h1 className="text-xl sm:text-2xl text-on-surface font-bold tracking-tight">
-            Lifting Equipment Registers
+            New Entry
           </h1>
           <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5">
             Register and log lifting equipment manifest details.
           </p>
         </div>
-
         {lastSavedWo && (
           <button
             type="button"
@@ -153,17 +150,14 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
         )}
       </div>
 
-      {/* Streamlined 6-Field Form Card */}
+      {/* Form Card */}
       <div className="flex flex-col gap-4">
         <div className="bg-surface-container-lowest rounded-xl p-4 sm:p-6 shadow-sm border border-outline-variant/25 flex flex-col gap-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 1. Date Field */}
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
-                <label
-                  className="text-xs text-on-surface-variant font-medium"
-                  htmlFor="logDateInput"
-                >
+                <label className="text-xs text-on-surface-variant font-medium" htmlFor="logDateInput">
                   Date
                 </label>
                 <button
@@ -201,10 +195,7 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
 
             {/* 2. Platform / Facility Field */}
             <div className="flex flex-col gap-1">
-              <label
-                className="text-xs text-on-surface-variant font-medium"
-                htmlFor="platformInput"
-              >
+              <label className="text-xs text-on-surface-variant font-medium" htmlFor="platformInput">
                 Platform / Facility
               </label>
               <div
@@ -278,10 +269,7 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
 
             {/* 4. Division Allocation */}
             <div className="flex flex-col gap-1">
-              <label
-                className="text-xs text-on-surface-variant font-medium"
-                htmlFor="divisionInput"
-              >
+              <label className="text-xs text-on-surface-variant font-medium" htmlFor="divisionInput">
                 Division
               </label>
               <div
@@ -313,10 +301,7 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
 
             {/* 5. Received To */}
             <div className="flex flex-col gap-1">
-              <label
-                className="text-xs text-on-surface-variant font-medium"
-                htmlFor="receivedToInput"
-              >
+              <label className="text-xs text-on-surface-variant font-medium" htmlFor="receivedToInput">
                 Received To
               </label>
               <div
@@ -346,13 +331,40 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
               )}
             </div>
 
+            {/* 5b. Phone Number (After Received To) */}
+            <div className="flex flex-col gap-1">
+              <label className="text-xs text-on-surface-variant font-medium" htmlFor="phoneInput">
+                Phone Number
+              </label>
+              <div
+                className={`relative flex items-center bg-surface-container-low rounded-lg h-12 px-3 shadow-inner border ${
+                  errors.phone ? 'border-error' : 'border-transparent focus-within:border-primary/40'
+                }`}
+              >
+                <span className="material-symbols-outlined text-outline text-[20px] mr-2 shrink-0">
+                  call
+                </span>
+                <input
+                  className="w-full bg-transparent font-mono tabular-nums text-sm text-on-surface outline-none placeholder:text-outline"
+                  id="phoneInput"
+                  placeholder="e.g. +20 10X XXX XXXX"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    setErrors((prev) => ({ ...prev, phone: '' }));
+                  }}
+                />
+              </div>
+              {errors.phone && (
+                <span className="text-[11px] text-error font-medium">{errors.phone}</span>
+              )}
+            </div>
+
             {/* 6. Received By */}
             <div className="flex flex-col gap-1">
               <div className="flex items-center justify-between">
-                <label
-                  className="text-xs text-on-surface-variant font-medium"
-                  htmlFor="receivedByInput"
-                >
+                <label className="text-xs text-on-surface-variant font-medium" htmlFor="receivedByInput">
                   Received By
                 </label>
                 <button
@@ -397,10 +409,7 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
           {/* Equipment Photos (Optional) */}
           <div className="flex flex-col gap-2 pt-1 border-t border-outline-variant/20">
             <div className="flex items-center justify-between">
-              <label
-                className="text-xs text-on-surface-variant font-medium"
-                htmlFor="photoUploadInput"
-              >
+              <label className="text-xs text-on-surface-variant font-medium" htmlFor="photoUploadInput">
                 Equipment Photos{' '}
                 <span className="text-outline text-[11px] font-normal">(Optional)</span>
               </label>
@@ -408,7 +417,6 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
                 {photos.length} / 3 added
               </span>
             </div>
-
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
               <label
                 className={`flex-1 min-w-[210px] flex items-center justify-center gap-2.5 h-16 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface-variant cursor-pointer transition-colors shadow-inner px-3 border border-dashed border-outline-variant ${
@@ -436,7 +444,6 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
                   onChange={handlePhotoUpload}
                 />
               </label>
-
               <div className="flex items-center gap-2">
                 {[0, 1, 2].map((slotIdx) => {
                   const photo = photos[slotIdx];
@@ -504,7 +511,6 @@ export const NewEntryView: React.FC<NewEntryViewProps> = ({
             <span className="material-symbols-outlined text-[22px]">check_circle</span>
             <span className="font-bold tracking-wide">Save Equipment Entry</span>
           </button>
-
           <button
             className="h-12 sm:h-14 px-5 rounded-xl text-on-surface-variant text-xs font-semibold hover:text-error hover:bg-error-container/30 transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             id="resetFormBtn"
