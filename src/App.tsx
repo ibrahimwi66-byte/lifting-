@@ -731,12 +731,4 @@ export default function App() {
                 <span className="material-symbols-outlined text-[24px] text-primary">
                   table_view
                 </span>
-                <span className="text-xs font-bold">Excel (.xlsx)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleConfirmPendingShare('pdf')}
-                className="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/35 text-on-surface transition-colors"
-              >
-                <span className="material-symbols-outlined text-
+                <span className="text-xs font-
