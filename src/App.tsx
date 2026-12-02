@@ -292,30 +292,47 @@ export default function App() {
     ].join('\n');
   };
 
+  const triggerSequentialExportsAndOpenLink = async (
+    subset: EquipmentEntry[],
+    onAfterExport: (excelFile: string, pdfFile: string) => void
+  ) => {
+    const excelFile = exportEntriesToExcel(subset);
+    showToast(`Downloading ${excelFile}...`);
+
+    window.setTimeout(() => {
+      const pdfFile = exportEntriesToPdf(subset);
+      showToast(`Downloading ${pdfFile}...`);
+
+      window.setTimeout(async () => {
+        await onAfterExport(excelFile, pdfFile);
+      }, 450);
+    }, 450);
+  };
+
   const handleShareWhatsApp = async (subset: EquipmentEntry[], recipient?: string) => {
     if (subset.length === 0) {
       showToast('No records available to share');
       return;
     }
-    const excelFile = exportEntriesToExcel(subset);
-    const pdfFile = exportEntriesToPdf(subset);
     const resolvedRecipient = (recipient ?? waRecipient).trim();
-    const message = buildAttachmentMessage(subset, excelFile, pdfFile);
-    await copyToClipboard(message);
-    const digits = resolvedRecipient.replace(/[^\d]/g, '');
-    const waUrl = digits
-      ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
-      : `https://wa.me/?text=${encodeURIComponent(message)}`;
-    triggerExternalLink(waUrl);
-    recordActivity(
-      'share',
-      'Excel & PDF Prepared for WhatsApp',
-      resolvedRecipient
-        ? `Generated ${excelFile} & ${pdfFile} for ${resolvedRecipient}`
-        : `Generated ${excelFile} & ${pdfFile}`,
-      subset.length === 1 ? subset[0].workOrderNumber : undefined
-    );
-    showToast(`Excel & PDF downloaded + WhatsApp opened`);
+    await triggerSequentialExportsAndOpenLink(subset, async (excelFile, pdfFile) => {
+      const message = buildAttachmentMessage(subset, excelFile, pdfFile);
+      await copyToClipboard(message);
+      const digits = resolvedRecipient.replace(/[^\d]/g, '');
+      const waUrl = digits
+        ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
+        : `https://wa.me/?text=${encodeURIComponent(message)}`;
+      triggerExternalLink(waUrl);
+      recordActivity(
+        'share',
+        'Excel & PDF Prepared for WhatsApp',
+        resolvedRecipient
+          ? `Generated ${excelFile} & ${pdfFile} for ${resolvedRecipient}`
+          : `Generated ${excelFile} & ${pdfFile}`,
+        subset.length === 1 ? subset[0].workOrderNumber : undefined
+      );
+      showToast(`Excel & PDF ready — WhatsApp opened`);
+    });
   };
 
   const handleShareEmail = async (subset: EquipmentEntry[], recipientEmail?: string) => {
@@ -323,25 +340,25 @@ export default function App() {
       showToast('No records available to share');
       return;
     }
-    const excelFile = exportEntriesToExcel(subset);
-    const pdfFile = exportEntriesToPdf(subset);
     const resolvedEmail = (recipientEmail ?? emailRecipient).trim();
-    const message = buildAttachmentMessage(subset, excelFile, pdfFile);
-    await copyToClipboard(message);
-    const subject = `EntryPro Lifting Equipment Register — Excel & PDF (${subset.length} records)`;
-    const mailtoUrl = `mailto:${encodeURIComponent(
-      resolvedEmail
-    )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
-    triggerExternalLink(mailtoUrl);
-    recordActivity(
-      'share',
-      'Excel & PDF Prepared for Email',
-      resolvedEmail
-        ? `Generated ${excelFile} & ${pdfFile} for ${resolvedEmail}`
-        : `Generated ${excelFile} & ${pdfFile}`,
-      subset.length === 1 ? subset[0].workOrderNumber : undefined
-    );
-    showToast(`Excel & PDF downloaded + Email opened`);
+    await triggerSequentialExportsAndOpenLink(subset, async (excelFile, pdfFile) => {
+      const message = buildAttachmentMessage(subset, excelFile, pdfFile);
+      await copyToClipboard(message);
+      const subject = `EntryPro Lifting Equipment Register — Excel & PDF (${subset.length} records)`;
+      const mailtoUrl = `mailto:${encodeURIComponent(
+        resolvedEmail
+      )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+      triggerExternalLink(mailtoUrl);
+      recordActivity(
+        'share',
+        'Excel & PDF Prepared for Email',
+        resolvedEmail
+          ? `Generated ${excelFile} & ${pdfFile} for ${resolvedEmail}`
+          : `Generated ${excelFile} & ${pdfFile}`,
+        subset.length === 1 ? subset[0].workOrderNumber : undefined
+      );
+      showToast(`Excel & PDF ready — Email opened`);
+    });
   };
 
   const handleDeleteActivity = (id: string) => {
