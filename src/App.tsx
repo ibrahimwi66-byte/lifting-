@@ -48,7 +48,7 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
-export function App() {
+function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('register');
   const [newEntryModalOpen, setNewEntryModalOpen] = useState<boolean>(false);
   const [entries, setEntries] = useState<EquipmentEntry[]>(() =>
