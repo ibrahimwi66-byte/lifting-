@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityView } from './components/ActivityView';
 import { BottomNav } from './components/BottomNav';
 import { ExportShareView } from './components/ExportShareView';
@@ -48,6 +48,7 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('register');
+  const [newEntryModalOpen, setNewEntryModalOpen] = useState<boolean>(false);
   const [entries, setEntries] = useState<EquipmentEntry[]>(() =>
     loadFromStorage(STORAGE_KEYS.ENTRIES, INITIAL_ENTRIES)
   );
@@ -96,6 +97,17 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!newEntryModalOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNewEntryModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [newEntryModalOpen]);
+
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
     setToastVisible(true);
@@ -108,7 +120,12 @@ export default function App() {
   }, []);
 
   const recordActivity = useCallback(
-    (category: ActivityCategory, title: string, detail: string, workOrderNumber?: string) => {
+    (
+      category: ActivityCategory,
+      title: string,
+      detail: string,
+      workOrderNumber?: string
+    ) => {
       const now = new Date();
       const timeLabel = `Today, ${now.toLocaleTimeString('en-US', {
         hour: '2-digit',
@@ -129,8 +146,25 @@ export default function App() {
     []
   );
 
+  const handleOpenNewEntry = useCallback(() => {
+    setNewEntryModalOpen(true);
+  }, []);
+
+  const handleSelectNavigationTab = useCallback(
+    (tab: ActiveTab) => {
+      if (tab === 'new-entry') {
+        handleOpenNewEntry();
+        return;
+      }
+      setActiveTab(tab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [handleOpenNewEntry]
+  );
+
   const handleAddEntry = async (entry: EquipmentEntry) => {
     setEntries((prev) => [entry, ...prev]);
+    setNewEntryModalOpen(false);
     setActiveTab('register');
     showToast(`Saved ${entry.assetId} · View Register`);
     try {
@@ -287,14 +321,13 @@ export default function App() {
     showToast('Sample register records restored');
   };
 
+  const effectiveActiveTab: ActiveTab = newEntryModalOpen ? 'new-entry' : activeTab;
+
   return (
     <div className="min-h-dvh flex flex-col bg-surface text-on-surface">
       <Header
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        activeTab={effectiveActiveTab}
+        onSelectTab={handleSelectNavigationTab}
         entryCount={entries.length}
         profile={profile}
         onOpenProfile={() => setProfileModalOpen(true)}
@@ -318,15 +351,6 @@ export default function App() {
       </div>
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-14 md:pt-16 pb-20 md:pb-10">
-        {activeTab === 'new-entry' && (
-          <NewEntryView
-            profile={profile}
-            onAddEntry={handleAddEntry}
-            onShowToast={showToast}
-            onGoToRegister={() => setActiveTab('register')}
-          />
-        )}
-
         {activeTab === 'register' && (
           <RegisterView
             entries={entries}
@@ -340,11 +364,10 @@ export default function App() {
             onDownloadPdf={handleDownloadPdf}
             onShareWhatsApp={(subset) => handleShareWhatsApp(subset)}
             onShareEmail={(subset) => handleShareEmail(subset)}
-            onAddNewClick={() => setActiveTab('new-entry')}
+            onAddNewClick={handleOpenNewEntry}
             onShowToast={showToast}
           />
         )}
-
         {activeTab === 'export-and-share' && (
           <ExportShareView
             entries={entries}
@@ -355,7 +378,6 @@ export default function App() {
             onShareEmail={handleShareEmail}
           />
         )}
-
         {activeTab === 'activity' && (
           <ActivityView
             activities={activities}
@@ -366,12 +388,43 @@ export default function App() {
         )}
       </main>
 
+      {newEntryModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="New Equipment Entry"
+          onClick={() => setNewEntryModalOpen(false)}
+          className="no-print fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-4xl bg-surface text-on-surface rounded-2xl shadow-2xl border border-outline-variant/30 my-auto max-h-[90dvh] overflow-y-auto p-4 sm:p-6"
+          >
+            <div className="flex items-center justify-between gap-3 pb-4 mb-4 border-b border-outline-variant/25">
+              <h2 className="text-lg font-bold text-on-surface">New Entry</h2>
+              <button
+                type="button"
+                onClick={() => setNewEntryModalOpen(false)}
+                aria-label="Close New Entry modal"
+                className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-colors"
+              >
+                <span className="material-symbols-outlined text-[22px]">close</span>
+              </button>
+            </div>
+
+            <NewEntryView
+              profile={profile}
+              onAddEntry={handleAddEntry}
+              onShowToast={showToast}
+              onGoToRegister={() => setNewEntryModalOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
       <BottomNav
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setActiveTab(tab);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
+        activeTab={effectiveActiveTab}
+        onSelectTab={handleSelectNavigationTab}
         entryCount={entries.length}
       />
 
