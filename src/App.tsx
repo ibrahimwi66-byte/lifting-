@@ -48,7 +48,7 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('register');
-  const [entries, setEntries] = useState<New EntryEntry[]>(() =>
+  const [entries, setEntries] = useState<EquipmentEntry[]>(() =>
     loadFromStorage(STORAGE_KEYS.ENTRIES, INITIAL_ENTRIES)
   );
   const [activities, setActivities] = useState<ActivityLogItem[]>(() =>
