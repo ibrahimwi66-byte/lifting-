@@ -28,9 +28,15 @@ const STORAGE_KEYS = {
   ENTRIES: 'entrypro_lifting_entries_v1',
   ACTIVITY: 'entrypro_lifting_activity_v1',
   PROFILE: 'entrypro_inspector_profile_v1',
+  USER_SESSION: 'entrypro_active_user_session_v1',
 };
 
 const SHARED_WORKSPACE_CODE = 'ENTRYPRO-SYNC';
+
+interface UserSession {
+  name: string;
+  code: string;
+}
 
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
@@ -51,9 +57,41 @@ export default function App() {
   const [activities, setActivities] = useState<ActivityLogItem[]>(() =>
     loadFromStorage(STORAGE_KEYS.ACTIVITY, INITIAL_ACTIVITY)
   );
-  const [profile, setProfile] = useState<InspectorProfile>(() =>
-    loadFromStorage(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE)
+
+  const [userSession, setUserSession] = useState<UserSession>(() =>
+    loadFromStorage<UserSession>(STORAGE_KEYS.USER_SESSION, {
+      name: '',
+      code: '',
+    })
   );
+
+  const [profile, setProfile] = useState<InspectorProfile>(() => {
+    const savedProfile = loadFromStorage<InspectorProfile>(
+      STORAGE_KEYS.PROFILE,
+      DEFAULT_PROFILE
+    );
+    const savedSession = loadFromStorage<UserSession>(STORAGE_KEYS.USER_SESSION, {
+      name: '',
+      code: '',
+    });
+    return {
+      ...savedProfile,
+      name: savedSession.name || savedProfile.name,
+    };
+  });
+
+  const [loginModalOpen, setLoginModalOpen] = useState<boolean>(() => {
+    const savedSession = loadFromStorage<UserSession>(STORAGE_KEYS.USER_SESSION, {
+      name: '',
+      code: '',
+    });
+    return !(savedSession.name.trim() && savedSession.code.trim());
+  });
+
+  const [draftUserName, setDraftUserName] = useState<string>(() => userSession.name);
+  const [draftUserCode, setDraftUserCode] = useState<string>(() => userSession.code);
+  const [loginError, setLoginError] = useState<string>('');
+
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string>('');
@@ -83,6 +121,14 @@ export default function App() {
       // Ignore storage errors
     }
   }, [profile]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.USER_SESSION, JSON.stringify(userSession));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [userSession]);
 
   useEffect(() => {
     const unsubscribe = subscribeToWorkspaceEntries(SHARED_WORKSPACE_CODE, (cloudEntries) => {
@@ -143,8 +189,15 @@ export default function App() {
   );
 
   const handleOpenNewEntry = useCallback(() => {
+    if (!userSession.name.trim() || !userSession.code.trim()) {
+      setDraftUserName(userSession.name);
+      setDraftUserCode(userSession.code);
+      setLoginError('');
+      setLoginModalOpen(true);
+      return;
+    }
     setNewEntryModalOpen(true);
-  }, []);
+  }, [userSession]);
 
   const handleSelectNavigationTab = useCallback(
     (tab: ActiveTab) => {
@@ -162,14 +215,46 @@ export default function App() {
     [handleOpenNewEntry]
   );
 
+  const handleSubmitUserSession = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = draftUserName.trim();
+    const cleanCode = draftUserCode.trim();
+
+    if (!cleanName) {
+      setLoginError('Please enter user name.');
+      return;
+    }
+    if (!cleanCode) {
+      setLoginError('Please enter user code (numbers or letters).');
+      return;
+    }
+
+    const nextSession: UserSession = {
+      name: cleanName,
+      code: cleanCode,
+    };
+    setUserSession(nextSession);
+    setProfile((prev) => ({
+      ...prev,
+      name: cleanName,
+    }));
+    setLoginError('');
+    setLoginModalOpen(false);
+    showToast(`Signed in as ${cleanName} (${cleanCode})`);
+  };
+
   const handleAddEntry = async (entry: EquipmentEntry) => {
-    setEntries((prev) => [entry, ...prev]);
+    const resolvedEntry: EquipmentEntry = {
+      ...entry,
+      receivedBy: entry.receivedBy?.trim() || userSession.name || profile.name,
+    };
+    setEntries((prev) => [resolvedEntry, ...prev]);
     setNewEntryModalOpen(false);
     setActiveTab('register');
-    showToast(`Saved ${entry.assetId} · View Register`);
+    showToast(`Saved ${resolvedEntry.assetId} · View Register`);
     try {
-      await syncEntryToCloud(SHARED_WORKSPACE_CODE, entry);
-      showToast(`Saved & synced ${entry.assetId}`);
+      await syncEntryToCloud(SHARED_WORKSPACE_CODE, resolvedEntry);
+      showToast(`Saved & synced ${resolvedEntry.assetId}`);
     } catch (error: any) {
       console.error('Cloud sync failed on add:', error);
       const reason = error?.message ? ` (${error.message})` : '';
@@ -273,6 +358,11 @@ export default function App() {
     showToast('Sample register records restored');
   };
 
+  const activeProfile: InspectorProfile = {
+    ...profile,
+    name: userSession.name || profile.name,
+  };
+
   const effectiveActiveTab: ActiveTab = newEntryModalOpen ? 'new-entry' : activeTab;
 
   return (
@@ -281,8 +371,13 @@ export default function App() {
         activeTab={effectiveActiveTab}
         onSelectTab={handleSelectNavigationTab}
         entryCount={entries.length}
-        profile={profile}
-        onOpenProfile={() => setProfileModalOpen(true)}
+        profile={activeProfile}
+        onOpenProfile={() => {
+          setDraftUserName(userSession.name);
+          setDraftUserCode(userSession.code);
+          setLoginError('');
+          setLoginModalOpen(true);
+        }}
       />
 
       <div
@@ -328,6 +423,94 @@ export default function App() {
         )}
       </main>
 
+      {loginModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="User Name and Code"
+          className="no-print fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <form
+            onSubmit={handleSubmitUserSession}
+            className="w-full max-w-sm rounded-2xl bg-surface text-on-surface border border-outline-variant/30 shadow-2xl p-5 sm:p-6 space-y-4"
+          >
+            <div className="space-y-1">
+              <h2 className="text-lg font-bold text-on-surface">
+                User Identification
+              </h2>
+              <p className="text-xs text-on-surface-variant">
+                Enter your name and user code (numbers or letters). Your name will be placed automatically in Received By.
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="user-session-name"
+                  className="text-xs font-semibold text-on-surface-variant"
+                >
+                  User Name
+                </label>
+                <input
+                  id="user-session-name"
+                  type="text"
+                  autoFocus
+                  value={draftUserName}
+                  onChange={(e) => {
+                    setDraftUserName(e.target.value);
+                    if (loginError) setLoginError('');
+                  }}
+                  placeholder="e.g. Wael Ibrahim"
+                  className="h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant/30 text-sm text-on-surface focus:outline-none focus:border-primary"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="user-session-code"
+                  className="text-xs font-semibold text-on-surface-variant"
+                >
+                  User Code (Numbers or Letters)
+                </label>
+                <input
+                  id="user-session-code"
+                  type="text"
+                  value={draftUserCode}
+                  onChange={(e) => {
+                    setDraftUserCode(e.target.value);
+                    if (loginError) setLoginError('');
+                  }}
+                  placeholder="e.g. ENG-104 or 20491"
+                  className="h-11 px-3 rounded-xl bg-surface-container-low border border-outline-variant/30 font-mono text-sm text-on-surface focus:outline-none focus:border-primary"
+                />
+              </div>
+            </div>
+
+            {loginError && (
+              <p className="text-xs font-semibold text-error">{loginError}</p>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              {(userSession.name.trim() && userSession.code.trim()) && (
+                <button
+                  type="button"
+                  onClick={() => setLoginModalOpen(false)}
+                  className="h-10 px-4 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low"
+                >
+                  Cancel
+                </button>
+              )}
+              <button
+                type="submit"
+                className="h-10 px-5 rounded-xl bg-primary text-on-primary text-xs font-bold hover:opacity-95"
+              >
+                Continue
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {newEntryModalOpen && (
         <div
           role="dialog"
@@ -353,7 +536,7 @@ export default function App() {
             </div>
 
             <NewEntryView
-              profile={profile}
+              profile={activeProfile}
               onAddEntry={handleAddEntry}
               onShowToast={showToast}
               onGoToRegister={() => setNewEntryModalOpen(false)}
@@ -370,9 +553,12 @@ export default function App() {
 
       {profileModalOpen && (
         <ProfileModal
-          profile={profile}
+          profile={activeProfile}
           onSaveProfile={(next) => {
             setProfile(next);
+            if (next.name?.trim()) {
+              setUserSession((prev) => ({ ...prev, name: next.name.trim() }));
+            }
             showToast('Inspector defaults updated');
           }}
           onResetDemoData={handleResetDemoData}
