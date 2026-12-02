@@ -130,37 +130,34 @@ export default function App() {
   );
 
   const handleAddEntry = async (entry: EquipmentEntry) => {
-  setEntries((prev) => [entry, ...prev]);
-  setActiveTab('register');
-  showToast(`Saved ${entry.assetId} · View Register`, entry.id);
+    setEntries((prev) => [entry, ...prev]);
+    setActiveTab('register');
+    showToast(`Saved ${entry.assetId} · View Register`);
+    try {
+      await syncEntryToCloud(SHARED_WORKSPACE_CODE, entry);
+      showToast(`Saved & synced ${entry.assetId}`);
+    } catch (error: any) {
+      console.error('Cloud sync failed on add:', error);
+      const reason = error?.message ? ` (${error.message})` : '';
+      showToast(`Saved locally only — Cloud sync failed${reason}`);
+    }
+  };
 
-  try {
-    await syncEntryToCloud(SHARED_WORKSPACE_CODE, entry);
-    showToast(`Saved & synced ${entry.assetId}`, entry.id);
-  } catch (error: any) {
-    console.error('Cloud sync failed on add:', error);
-    const reason = error?.message ? ` (${error.message})` : '';
-    showToast(`Saved locally only — Cloud sync failed${reason}`, entry.id);
-  }
-};
-
-const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
-  setEntries((prev) =>
-    prev.map((item) => (item.id === updatedEntry.id ? updatedEntry : item))
-  );
-  setEditingEntry(null);
-  setActiveTab('register');
-  showToast(`Updated ${updatedEntry.assetId}`, updatedEntry.id);
-
-  try {
-    await syncEntryToCloud(SHARED_WORKSPACE_CODE, updatedEntry);
-    showToast(`Updated & synced ${updatedEntry.assetId}`, updatedEntry.id);
-  } catch (error: any) {
-    console.error('Cloud sync failed on update:', error);
-    const reason = error?.message ? ` (${error.message})` : '';
-    showToast(`Updated locally only — Cloud sync failed${reason}`, updatedEntry.id);
-  }
-};
+  const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
+    setEntries((prev) =>
+      prev.map((item) => (item.id === updatedEntry.id ? updatedEntry : item))
+    );
+    setActiveTab('register');
+    showToast(`Updated ${updatedEntry.assetId}`);
+    try {
+      await syncEntryToCloud(SHARED_WORKSPACE_CODE, updatedEntry);
+      showToast(`Updated & synced ${updatedEntry.assetId}`);
+    } catch (error: any) {
+      console.error('Cloud sync failed on update:', error);
+      const reason = error?.message ? ` (${error.message})` : '';
+      showToast(`Updated locally only — Cloud sync failed${reason}`);
+    }
+  };
 
   const handleDeleteEntry = (id: string) => {
     const target = entries.find((e) => e.id === id);
@@ -255,9 +252,9 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
     const summary = buildManifestSummaryText(subset);
     await copyToClipboard(summary);
     const subject = `EntryPro Lifting Equipment Register (${subset.length} records)`;
-    const mailtoUrl = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(summary)}`;
+    const mailtoUrl = `mailto:${encodeURIComponent(
+      recipientEmail
+    )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(summary)}`;
     triggerExternalLink(mailtoUrl);
     recordActivity(
       'share',
@@ -321,7 +318,7 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
       </div>
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-14 md:pt-16 pb-20 md:pb-10">
-        {activeTab === 'Equipment' && (
+        {activeTab === 'new-entry' && (
           <NewEntryView
             profile={profile}
             onAddEntry={handleAddEntry}
@@ -329,6 +326,7 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
             onGoToRegister={() => setActiveTab('register')}
           />
         )}
+
         {activeTab === 'register' && (
           <RegisterView
             entries={entries}
@@ -342,10 +340,11 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
             onDownloadPdf={handleDownloadPdf}
             onShareWhatsApp={(subset) => handleShareWhatsApp(subset)}
             onShareEmail={(subset) => handleShareEmail(subset)}
-            onAddNewClick={() => setActiveTab('Equipment')}
+            onAddNewClick={() => setActiveTab('new-entry')}
             onShowToast={showToast}
           />
         )}
+
         {activeTab === 'export-and-share' && (
           <ExportShareView
             entries={entries}
@@ -356,6 +355,7 @@ const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
             onShareEmail={handleShareEmail}
           />
         )}
+
         {activeTab === 'activity' && (
           <ActivityView
             activities={activities}
