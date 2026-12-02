@@ -612,7 +612,6 @@ function App() {
       <OfflineIndicator />
     </div>
   );
-export default App;
 }
 
-
+export default App;
