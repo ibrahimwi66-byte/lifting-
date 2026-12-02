@@ -259,6 +259,7 @@ export default function App() {
       `Downloaded ${filename} (${subset.length} ${subset.length === 1 ? 'record' : 'records'})`
     );
     showToast(`Downloaded ${filename}`);
+    return filename;
   };
 
   const handleDownloadPdf = (subset: EquipmentEntry[]) => {
@@ -273,6 +274,22 @@ export default function App() {
       `Downloaded ${filename} (${subset.length} ${subset.length === 1 ? 'record' : 'records'})`
     );
     showToast(`Downloaded ${filename}`);
+    return filename;
+  };
+
+  const buildAttachmentMessage = (
+    subset: EquipmentEntry[],
+    excelFile: string,
+    pdfFile: string
+  ) => {
+    const baseSummary = buildManifestSummaryText(subset);
+    return [
+      baseSummary,
+      '',
+      'Exported Files Ready to Attach:',
+      `- Excel Register: ${excelFile}`,
+      `- PDF Report: ${pdfFile}`,
+    ].join('\n');
   };
 
   const handleShareWhatsApp = async (subset: EquipmentEntry[], recipient?: string) => {
@@ -280,23 +297,25 @@ export default function App() {
       showToast('No records available to share');
       return;
     }
+    const excelFile = exportEntriesToExcel(subset);
+    const pdfFile = exportEntriesToPdf(subset);
     const resolvedRecipient = (recipient ?? waRecipient).trim();
-    const summary = buildManifestSummaryText(subset);
-    await copyToClipboard(summary);
+    const message = buildAttachmentMessage(subset, excelFile, pdfFile);
+    await copyToClipboard(message);
     const digits = resolvedRecipient.replace(/[^\d]/g, '');
     const waUrl = digits
-      ? `https://wa.me/${digits}?text=${encodeURIComponent(summary)}`
-      : `https://wa.me/?text=${encodeURIComponent(summary)}`;
+      ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
     triggerExternalLink(waUrl);
     recordActivity(
       'share',
-      'Register Shared via WhatsApp',
+      'Excel & PDF Prepared for WhatsApp',
       resolvedRecipient
-        ? `Prepared ${subset.length} ${subset.length === 1 ? 'record' : 'records'} for ${resolvedRecipient}`
-        : `Prepared ${subset.length} ${subset.length === 1 ? 'record' : 'records'}`,
+        ? `Generated ${excelFile} & ${pdfFile} for ${resolvedRecipient}`
+        : `Generated ${excelFile} & ${pdfFile}`,
       subset.length === 1 ? subset[0].workOrderNumber : undefined
     );
-    showToast(`WhatsApp summary ready & copied (${subset.length} records)`);
+    showToast(`Excel & PDF downloaded + WhatsApp opened`);
   };
 
   const handleShareEmail = async (subset: EquipmentEntry[], recipientEmail?: string) => {
@@ -304,23 +323,25 @@ export default function App() {
       showToast('No records available to share');
       return;
     }
+    const excelFile = exportEntriesToExcel(subset);
+    const pdfFile = exportEntriesToPdf(subset);
     const resolvedEmail = (recipientEmail ?? emailRecipient).trim();
-    const summary = buildManifestSummaryText(subset);
-    await copyToClipboard(summary);
-    const subject = `EntryPro Lifting Equipment Register (${subset.length} records)`;
+    const message = buildAttachmentMessage(subset, excelFile, pdfFile);
+    await copyToClipboard(message);
+    const subject = `EntryPro Lifting Equipment Register — Excel & PDF (${subset.length} records)`;
     const mailtoUrl = `mailto:${encodeURIComponent(
       resolvedEmail
-    )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(summary)}`;
+    )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
     triggerExternalLink(mailtoUrl);
     recordActivity(
       'share',
-      'Register Shared via Email',
+      'Excel & PDF Prepared for Email',
       resolvedEmail
-        ? `Prepared report for ${resolvedEmail} (${subset.length} records)`
-        : `Prepared report (${subset.length} records)`,
+        ? `Generated ${excelFile} & ${pdfFile} for ${resolvedEmail}`
+        : `Generated ${excelFile} & ${pdfFile}`,
       subset.length === 1 ? subset[0].workOrderNumber : undefined
     );
-    showToast(`Email draft opened & summary copied`);
+    showToast(`Excel & PDF downloaded + Email opened`);
   };
 
   const handleDeleteActivity = (id: string) => {
