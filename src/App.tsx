@@ -101,30 +101,8 @@ function buildShareFileObject(
   subset: EquipmentEntry[],
   format: ShareFileFormat
 ): File {
-  const safeName = format === 'pdf' ? 'Lifting_Register.pdf' : 'Lifting_Register.xlsx';
-
   if (format === 'pdf') {
-    const lines: string[] = [
-      'EntryPro - Lifting Equipment Register',
-      `Records: ${subset.length}`,
-      '----------------------------------------',
-    ];
-    subset.forEach((entry, idx) => {
-      lines.push(
-        `${idx + 1}. WO: ${entry.workOrderNumber || '-'} | Asset: ${entry.assetId || '-'}`
-      );
-      lines.push(
-        `Platform: ${entry.platform || '-'} | Division: ${entry.division || '-'}`
-      );
-      lines.push(
-        `To: ${entry.receivedTo || '-'} | By: ${entry.receivedBy || '-'}`
-      );
-      if (entry.notes) {
-        lines.push(`Notes: ${entry.notes}`);
-      }
-      lines.push('');
-    });
-
+    const safeName = 'Lifting_Register.pdf';
     const escapePdf = (val: string) =>
       val
         .replace(/[^\x20-\x7E]/g, '?')
@@ -132,19 +110,53 @@ function buildShareFileObject(
         .replace(/\(/g, '\\(')
         .replace(/\)/g, '\\)');
 
-    const ops: string[] = ['BT', '/F1 10 Tf', '40 790 Td', '14 TL'];
-    lines.slice(0, 48).forEach((line, i) => {
-      ops.push(i === 0 ? `(${escapePdf(line)}) Tj` : `T* (${escapePdf(line)}) Tj`);
+    const pad = (val: string, len: number) =>
+      val.length >= len ? val.slice(0, len - 1) + '.' : val.padEnd(len, ' ');
+
+    const ops: string[] = [
+      '0.07 0.24 0.44 rg',
+      '36 765 540 42 re f',
+      '1 1 1 rg',
+      'BT /F2 14 Tf 48 788 Td (ENTRYPRO - LIFTING EQUIPMENT REGISTER) Tj ET',
+      'BT /F1 9 Tf 48 773 Td (Generated Report | Total Records: ' + subset.length + ') Tj ET',
+      '0.90 0.93 0.97 rg',
+      '36 738 540 20 re f',
+      '0.10 0.15 0.22 rg',
+      'BT /F2 8 Tf 42 745 Td (' +
+        escapePdf(
+          `${pad('#', 4)}${pad('DATE', 12)}${pad('WORK ORDER', 15)}${pad('ASSET ID', 15)}${pad('PLATFORM', 15)}${pad('RECEIVED TO', 18)}${pad('RECEIVED BY', 16)}`
+        ) +
+        ') Tj ET',
+      '0.75 0.80 0.86 RG 0.6 w 36 738 m 576 738 l S',
+    ];
+
+    let y = 722;
+    subset.slice(0, 32).forEach((entry, idx) => {
+      if (idx % 2 === 1) {
+        ops.push(`0.97 0.98 0.99 rg 36 ${y - 4} 540 18 re f`);
+      }
+      const rowText = `${pad(String(idx + 1), 4)}${pad(entry.date || '-', 12)}${pad(
+        entry.workOrderNumber || '-',
+        15
+      )}${pad(entry.assetId || '-', 15)}${pad(entry.platform || '-', 15)}${pad(
+        entry.receivedTo || '-',
+        18
+      )}${pad(entry.receivedBy || '-', 16)}`;
+
+      ops.push('0.12 0.14 0.18 rg');
+      ops.push(`BT /F1 8 Tf 42 ${y} Td (${escapePdf(rowText)}) Tj ET`);
+      ops.push(`0.88 0.90 0.93 RG 0.4 w 36 ${y - 4} m 576 ${y - 4} l S`);
+      y -= 19;
     });
-    ops.push('ET');
 
     const stream = ops.join('\n');
     const objs = [
       '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
       '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
-      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
+      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n',
       `4 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`,
-      '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+      '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n',
+      '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>\nendobj\n',
     ];
 
     let pdf = '%PDF-1.4\n';
@@ -164,13 +176,11 @@ function buildShareFileObject(
     return new File([pdf], safeName, { type: 'application/pdf' });
   }
 
-  const escapeXml = (val: unknown) =>
-    String(val ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&apos;');
+  const safeName = 'Lifting_Register.csv';
+  const escapeCsv = (val: unknown) => {
+    const str = String(val ?? '').replace(/"/g, '""');
+    return `"${str}"`;
+  };
 
   const headers = [
     '#',
@@ -185,46 +195,29 @@ function buildShareFileObject(
     'Notes',
   ];
 
-  const rows = [
-    headers,
-    ...subset.map((item, idx) => [
-      idx + 1,
-      item.date || '',
-      item.workOrderNumber || '',
-      item.assetId || '',
-      item.platform || '',
-      item.division || '',
-      item.receivedTo || '',
-      item.phone || '',
-      item.receivedBy || '',
-      item.notes || '',
-    ]),
+  const csvLines = [
+    headers.map(escapeCsv).join(','),
+    ...subset.map((item, idx) =>
+      [
+        idx + 1,
+        item.date || '',
+        item.workOrderNumber || '',
+        item.assetId || '',
+        item.platform || '',
+        item.division || '',
+        item.receivedTo || '',
+        item.phone || '',
+        item.receivedBy || '',
+        item.notes || '',
+      ]
+        .map(escapeCsv)
+        .join(',')
+    ),
   ];
 
-  const xmlRows = rows
-    .map(
-      (r) =>
-        `<Row>${r
-          .map((c) =>
-            typeof c === 'number'
-              ? `<Cell><Data ss:Type="Number">${c}</Data></Cell>`
-              : `<Cell><Data ss:Type="String">${escapeXml(c)}</Data></Cell>`
-          )
-          .join('')}</Row>`
-    )
-    .join('');
-
-  const xml = `<?xml version="1.0"?>
-<?mso-application progid="Excel.Sheet"?>
-<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
- xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
-  <Worksheet ss:Name="Register">
-    <Table>${xmlRows}</Table>
-  </Worksheet>
-</Workbook>`;
-
-  return new File([xml], safeName, {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  const csvContent = '\uFEFF' + csvLines.join('\r\n');
+  return new File([csvContent], safeName, {
+    type: 'text/csv;charset=utf-8',
   });
 }
 
@@ -733,7 +726,7 @@ export default function App() {
                 <span className="material-symbols-outlined text-[24px] text-primary">
                   table_view
                 </span>
-                <span className="text-xs font-bold">Excel (.xlsx)</span>
+                <span className="text-xs font-bold">Excel (.csv)</span>
               </button>
 
               <button
