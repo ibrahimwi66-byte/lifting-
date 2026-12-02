@@ -11,8 +11,8 @@ interface RegisterViewProps {
   onDeleteEntry: (id: string) => void;
   onDownloadExcel: (subset: EquipmentEntry[]) => void;
   onDownloadPdf: (subset: EquipmentEntry[]) => void;
-  onShareWhatsApp: (subset: EquipmentEntry[]) => void;
-  onShareEmail: (subset: EquipmentEntry[]) => void;
+  onShareWhatsApp?: (subset: EquipmentEntry[]) => void;
+  onShareEmail?: (subset: EquipmentEntry[]) => void;
   onAddNewClick: () => void;
   onShowToast: (message: string) => void;
 }
@@ -27,8 +27,6 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
   onDeleteEntry,
   onDownloadExcel,
   onDownloadPdf,
-  onShareWhatsApp,
-  onShareEmail,
   onAddNewClick,
   onShowToast,
 }) => {
@@ -143,15 +141,17 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
           </div>
         </div>
 
-        {/* 2x2 Action Strip (4 across on sm+) */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-0.5">
+        {/* Download Action Strip */}
+        <div className="grid grid-cols-2 gap-2 pt-0.5">
           <button
             type="button"
             id="btn-export-excel"
             onClick={() => onDownloadExcel(targetSubset)}
             className="flex items-center justify-center gap-1.5 min-h-[44px] py-2 px-3 rounded-lg bg-surface-container text-primary text-xs font-semibold hover:bg-surface-container-high transition-colors whitespace-nowrap cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px] text-tertiary">table_view</span>
+            <span className="material-symbols-outlined text-[18px] text-tertiary">
+              table_view
+            </span>
             <span>Download Excel</span>
           </button>
 
@@ -161,28 +161,10 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
             onClick={() => onDownloadPdf(targetSubset)}
             className="flex items-center justify-center gap-1.5 min-h-[44px] py-2 px-3 rounded-lg bg-surface-container text-primary text-xs font-semibold hover:bg-surface-container-high transition-colors whitespace-nowrap cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px] text-error">picture_as_pdf</span>
-            <span>Download PDF</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onShareWhatsApp(targetSubset)}
-            className="flex items-center justify-center gap-1.5 min-h-[44px] py-2 px-3 rounded-lg bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors whitespace-nowrap cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px] text-on-tertiary-container">
-              chat
+            <span className="material-symbols-outlined text-[18px] text-error">
+              picture_as_pdf
             </span>
-            <span>Share WhatsApp</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onShareEmail(targetSubset)}
-            className="flex items-center justify-center gap-1.5 min-h-[44px] py-2 px-3 rounded-lg bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high transition-colors whitespace-nowrap cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px] text-primary">mail</span>
-            <span>Share Email</span>
+            <span>Download PDF</span>
           </button>
         </div>
       </section>
@@ -318,7 +300,9 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                   </span>
                   {entry.photos.length > 0 && (
                     <span className="inline-flex items-center gap-1 font-semibold text-primary shrink-0">
-                      <span className="material-symbols-outlined text-[14px]">photo_camera</span>
+                      <span className="material-symbols-outlined text-[14px]">
+                        photo_camera
+                      </span>
                       {entry.photos.length}
                     </span>
                   )}
@@ -333,7 +317,9 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
             <div className="w-14 h-14 rounded-full bg-surface-container-high flex items-center justify-center mb-3 text-primary">
               <span className="material-symbols-outlined text-[28px]">search_off</span>
             </div>
-            <h3 className="text-base text-on-surface font-semibold">No matching records</h3>
+            <h3 className="text-base text-on-surface font-semibold">
+              No matching records
+            </h3>
             <p className="text-xs text-on-surface-variant max-w-xs mt-1">
               Try searching by Work Order number, facility, or receiver name.
             </p>
@@ -357,7 +343,9 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
             <span className="font-mono tabular-nums text-xs font-bold bg-primary text-on-primary px-2 py-0.5 rounded-md">
               {selectedIds.length}
             </span>
-            <span className="text-xs font-semibold truncate">Selected for export</span>
+            <span className="text-xs font-semibold truncate">
+              Selected for export
+            </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <button
@@ -426,7 +414,9 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                     onClick={() => setIsEditing(true)}
                     className="min-h-[40px] px-3 rounded-lg bg-surface-container text-primary text-xs font-semibold hover:bg-surface-container-high inline-flex items-center gap-1"
                   >
-                    <span className="material-symbols-outlined text-[16px]">edit</span>
+                    <span className="material-symbols-outlined text-[16px]">
+                      edit
+                    </span>
                     Edit
                   </button>
                 )}
@@ -436,7 +426,9 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                   aria-label="Close detail sheet"
                   className="min-w-[40px] min-h-[40px] rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low"
                 >
-                  <span className="material-symbols-outlined text-[20px]">close</span>
+                  <span className="material-symbols-outlined text-[20px]">
+                    close
+                  </span>
                 </button>
               </div>
             </div>
@@ -448,25 +440,33 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                     <span className="text-[11px] text-on-surface-variant block font-medium">
                       Platform / Facility
                     </span>
-                    <span className="font-semibold text-on-surface">{activeEntry.platform}</span>
+                    <span className="font-semibold text-on-surface">
+                      {activeEntry.platform}
+                    </span>
                   </div>
                   <div>
                     <span className="text-[11px] text-on-surface-variant block font-medium">
                       Division
                     </span>
-                    <span className="font-semibold text-on-surface">{activeEntry.division}</span>
+                    <span className="font-semibold text-on-surface">
+                      {activeEntry.division}
+                    </span>
                   </div>
                   <div>
                     <span className="text-[11px] text-on-surface-variant block font-medium">
                       Received To
                     </span>
-                    <span className="font-semibold text-on-surface">{activeEntry.receivedTo}</span>
+                    <span className="font-semibold text-on-surface">
+                      {activeEntry.receivedTo}
+                    </span>
                   </div>
                   <div>
                     <span className="text-[11px] text-on-surface-variant block font-medium">
                       Received By
                     </span>
-                    <span className="font-semibold text-on-surface">{activeEntry.receivedBy}</span>
+                    <span className="font-semibold text-on-surface">
+                      {activeEntry.receivedBy}
+                    </span>
                   </div>
                 </div>
 
@@ -504,18 +504,10 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                       onClick={handlePrintSingleSlip}
                       className="min-h-[42px] px-3.5 rounded-xl bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high inline-flex items-center gap-1.5"
                     >
-                      <span className="material-symbols-outlined text-[16px]">print</span>
-                      Print Slip
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onShareWhatsApp([activeEntry])}
-                      className="min-h-[42px] px-3.5 rounded-xl bg-surface-container text-on-surface text-xs font-semibold hover:bg-surface-container-high inline-flex items-center gap-1.5"
-                    >
-                      <span className="material-symbols-outlined text-[16px] text-on-tertiary-container">
-                        chat
+                      <span className="material-symbols-outlined text-[16px]">
+                        print
                       </span>
-                      WhatsApp
+                      Print Slip
                     </button>
                   </div>
 
@@ -525,7 +517,9 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                       onClick={() => setConfirmDeleteId(activeEntry.id)}
                       className="min-h-[42px] px-3 rounded-xl text-xs font-semibold text-error hover:bg-error-container/50 inline-flex items-center gap-1"
                     >
-                      <span className="material-symbols-outlined text-[16px]">delete</span>
+                      <span className="material-symbols-outlined text-[16px]">
+                        delete
+                      </span>
                       Delete
                     </button>
                   ) : (
@@ -562,11 +556,15 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                     />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-on-surface-variant">Date</label>
+                    <label className="text-xs font-semibold text-on-surface-variant">
+                      Date
+                    </label>
                     <input
                       type="date"
                       value={editDraft.date}
-                      onChange={(e) => setEditDraft({ ...editDraft, date: e.target.value })}
+                      onChange={(e) =>
+                        setEditDraft({ ...editDraft, date: e.target.value })
+                      }
                       className="h-11 px-3 rounded-lg bg-surface-container-low font-mono text-sm text-on-surface outline-none"
                     />
                   </div>
@@ -577,7 +575,9 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                     <input
                       type="text"
                       value={editDraft.platform}
-                      onChange={(e) => setEditDraft({ ...editDraft, platform: e.target.value })}
+                      onChange={(e) =>
+                        setEditDraft({ ...editDraft, platform: e.target.value })
+                      }
                       placeholder="Enter platform or facility"
                       className="h-11 px-3 rounded-lg bg-surface-container-low text-sm text-on-surface outline-none"
                     />
@@ -589,7 +589,9 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                     <input
                       type="text"
                       value={editDraft.division}
-                      onChange={(e) => setEditDraft({ ...editDraft, division: e.target.value })}
+                      onChange={(e) =>
+                        setEditDraft({ ...editDraft, division: e.target.value })
+                      }
                       className="h-11 px-3 rounded-lg bg-surface-container-low text-sm text-on-surface outline-none"
                     />
                   </div>
@@ -600,7 +602,12 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                     <input
                       type="text"
                       value={editDraft.receivedTo}
-                      onChange={(e) => setEditDraft({ ...editDraft, receivedTo: e.target.value })}
+                      onChange={(e) =>
+                        setEditDraft({
+                          ...editDraft,
+                          receivedTo: e.target.value,
+                        })
+                      }
                       className="h-11 px-3 rounded-lg bg-surface-container-low text-sm text-on-surface outline-none"
                     />
                   </div>
@@ -611,18 +618,27 @@ export const RegisterView: React.FC<RegisterViewProps> = ({
                     <input
                       type="text"
                       value={editDraft.receivedBy}
-                      onChange={(e) => setEditDraft({ ...editDraft, receivedBy: e.target.value })}
+                      onChange={(e) =>
+                        setEditDraft({
+                          ...editDraft,
+                          receivedBy: e.target.value,
+                        })
+                      }
                       className="h-11 px-3 rounded-lg bg-surface-container-low text-sm text-on-surface outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-on-surface-variant">Notes</label>
+                  <label className="text-xs font-semibold text-on-surface-variant">
+                    Notes
+                  </label>
                   <input
                     type="text"
                     value={editDraft.notes || ''}
-                    onChange={(e) => setEditDraft({ ...editDraft, notes: e.target.value })}
+                    onChange={(e) =>
+                      setEditDraft({ ...editDraft, notes: e.target.value })
+                    }
                     className="h-11 px-3 rounded-lg bg-surface-container-low text-sm text-on-surface outline-none"
                   />
                 </div>
