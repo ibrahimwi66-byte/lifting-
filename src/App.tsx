@@ -36,6 +36,15 @@ const STORAGE_KEYS = {
 
 const SHARED_WORKSPACE_CODE = 'ENTRYPRO-SYNC';
 
+type ShareChannel = 'whatsapp' | 'email';
+type ShareFileFormat = 'excel' | 'pdf';
+
+interface PendingShareRequest {
+  channel: ShareChannel;
+  subset: EquipmentEntry[];
+  recipient: string;
+}
+
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -64,7 +73,8 @@ export default function App() {
   const [emailRecipient, setEmailRecipient] = useState<string>(() =>
     loadFromStorage(STORAGE_KEYS.EMAIL_RECIPIENT, '')
   );
-  const [exportFormat, setExportFormat] = useState<'excel' | 'pdf'>('excel');
+  const [exportFormat, setExportFormat] = useState<ShareFileFormat>('excel');
+  const [pendingShare, setPendingShare] = useState<PendingShareRequest | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string>('');
@@ -121,15 +131,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!newEntryModalOpen) return;
+    if (!newEntryModalOpen && !pendingShare) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setNewEntryModalOpen(false);
+        setPendingShare(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [newEntryModalOpen]);
+  }, [newEntryModalOpen, pendingShare]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -139,7 +150,7 @@ export default function App() {
     }
     toastTimerRef.current = window.setTimeout(() => {
       setToastVisible(false);
-    }, 2600);
+    }, 2800);
   }, []);
 
   const recordActivity = useCallback(
@@ -274,70 +285,114 @@ export default function App() {
     showToast(`Downloaded ${filename}`);
   };
 
-  const handleShareWhatsApp = (
+  const executeDownloadThenOpenChannel = (
+    channel: ShareChannel,
     subset: EquipmentEntry[],
-    recipient?: string,
-    format: 'excel' | 'pdf' = exportFormat
+    recipient: string,
+    format: ShareFileFormat
   ) => {
-    if (subset.length === 0) {
-      showToast('No records available to share');
-      return;
-    }
     const filename =
       format === 'pdf' ? exportEntriesToPdf(subset) : exportEntriesToExcel(subset);
-    const resolvedRecipient = (recipient ?? waRecipient).trim();
-    const fileOnlyText = `Attached file ready to send: ${filename}`;
-    showToast(`Downloading ${filename} first...`);
+    const cleanedRecipient = recipient.trim();
+    const attachmentOnlyText = `File attached: ${filename}`;
+    showToast(`Downloading ${filename}...`);
 
     window.setTimeout(() => {
-      const digits = resolvedRecipient.replace(/[^\d]/g, '');
-      const waUrl = digits
-        ? `https://wa.me/${digits}?text=${encodeURIComponent(fileOnlyText)}`
-        : `https://wa.me/?text=${encodeURIComponent(fileOnlyText)}`;
-      triggerExternalLink(waUrl);
-      recordActivity(
-        'share',
-        `${format.toUpperCase()} Downloaded for WhatsApp Attachment`,
-        resolvedRecipient
-          ? `Downloaded ${filename} to attach for ${resolvedRecipient}`
-          : `Downloaded ${filename} to attach`,
-        subset.length === 1 ? subset[0].workOrderNumber : undefined
-      );
-      showToast(`File downloaded — attach ${filename} in WhatsApp`);
+      if (channel === 'whatsapp') {
+        const digits = cleanedRecipient.replace(/[^\d]/g, '');
+        const waUrl = digits
+          ? `https://wa.me/${digits}?text=${encodeURIComponent(attachmentOnlyText)}`
+          : `https://wa.me/?text=${encodeURIComponent(attachmentOnlyText)}`;
+        triggerExternalLink(waUrl);
+        recordActivity(
+          'share',
+          `${format.toUpperCase()} Downloaded for WhatsApp`,
+          `Downloaded ${filename} to attach`,
+          subset.length === 1 ? subset[0].workOrderNumber : undefined
+        );
+      } else {
+        const mailtoUrl = `mailto:${encodeURIComponent(
+          cleanedRecipient
+        )}?subject=${encodeURIComponent(filename)}&body=${encodeURIComponent(
+          attachmentOnlyText
+        )}`;
+        triggerExternalLink(mailtoUrl);
+        recordActivity(
+          'share',
+          `${format.toUpperCase()} Downloaded for Email`,
+          `Downloaded ${filename} to attach`,
+          subset.length === 1 ? subset[0].workOrderNumber : undefined
+        );
+      }
+      showToast(`Downloaded ${filename} — attach file`);
     }, 650);
   };
 
-  const handleShareEmail = (
+  const handleRequestShareWhatsApp = (
     subset: EquipmentEntry[],
-    recipientEmail?: string,
-    format: 'excel' | 'pdf' = exportFormat
+    recipient?: string,
+    format?: ShareFileFormat,
+    promptForFormat = true
   ) => {
     if (subset.length === 0) {
       showToast('No records available to share');
       return;
     }
-    const filename =
-      format === 'pdf' ? exportEntriesToPdf(subset) : exportEntriesToExcel(subset);
-    const resolvedEmail = (recipientEmail ?? emailRecipient).trim();
-    const fileOnlyText = `Attached file ready to send: ${filename}`;
-    showToast(`Downloading ${filename} first...`);
+    const resolvedRecipient = (recipient ?? waRecipient).trim();
+    if (promptForFormat && !format) {
+      setPendingShare({
+        channel: 'whatsapp',
+        subset,
+        recipient: resolvedRecipient,
+      });
+      return;
+    }
+    executeDownloadThenOpenChannel(
+      'whatsapp',
+      subset,
+      resolvedRecipient,
+      format ?? exportFormat
+    );
+  };
 
-    window.setTimeout(() => {
-      const subject = `Attached Report: ${filename}`;
-      const mailtoUrl = `mailto:${encodeURIComponent(
-        resolvedEmail
-      )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(fileOnlyText)}`;
-      triggerExternalLink(mailtoUrl);
-      recordActivity(
-        'share',
-        `${format.toUpperCase()} Downloaded for Email Attachment`,
-        resolvedEmail
-          ? `Downloaded ${filename} to attach for ${resolvedEmail}`
-          : `Downloaded ${filename} to attach`,
-        subset.length === 1 ? subset[0].workOrderNumber : undefined
-      );
-      showToast(`File downloaded — attach ${filename} in Email`);
-    }, 650);
+  const handleRequestShareEmail = (
+    subset: EquipmentEntry[],
+    recipientEmail?: string,
+    format?: ShareFileFormat,
+    promptForFormat = true
+  ) => {
+    if (subset.length === 0) {
+      showToast('No records available to share');
+      return;
+    }
+    const resolvedEmail = (recipientEmail ?? emailRecipient).trim();
+    if (promptForFormat && !format) {
+      setPendingShare({
+        channel: 'email',
+        subset,
+        recipient: resolvedEmail,
+      });
+      return;
+    }
+    executeDownloadThenOpenChannel(
+      'email',
+      subset,
+      resolvedEmail,
+      format ?? exportFormat
+    );
+  };
+
+  const handleConfirmPendingShare = (chosenFormat: ShareFileFormat) => {
+    if (!pendingShare) return;
+    const current = pendingShare;
+    setExportFormat(chosenFormat);
+    setPendingShare(null);
+    executeDownloadThenOpenChannel(
+      current.channel,
+      current.subset,
+      current.recipient,
+      chosenFormat
+    );
   };
 
   const handleDeleteActivity = (id: string) => {
@@ -404,10 +459,10 @@ export default function App() {
             onDownloadExcel={handleDownloadExcel}
             onDownloadPdf={handleDownloadPdf}
             onShareWhatsApp={(subset) =>
-              handleShareWhatsApp(subset, waRecipient, exportFormat)
+              handleRequestShareWhatsApp(subset, waRecipient, undefined, true)
             }
             onShareEmail={(subset) =>
-              handleShareEmail(subset, emailRecipient, exportFormat)
+              handleRequestShareEmail(subset, emailRecipient, undefined, true)
             }
             onAddNewClick={handleOpenNewEntry}
             onShowToast={showToast}
@@ -425,8 +480,17 @@ export default function App() {
             onChangeExportFormat={setExportFormat}
             onDownloadExcel={handleDownloadExcel}
             onDownloadPdf={handleDownloadPdf}
-            onShareWhatsApp={handleShareWhatsApp}
-            onShareEmail={handleShareEmail}
+            onShareWhatsApp={(subset, recipient, format) =>
+              handleRequestShareWhatsApp(subset, recipient, format ?? exportFormat, false)
+            }
+            onShareEmail={(subset, recipientEmail, format) =>
+              handleRequestShareEmail(
+                subset,
+                recipientEmail,
+                format ?? exportFormat,
+                false
+              )
+            }
           />
         )}
         {activeTab === 'activity' && (
@@ -438,6 +502,64 @@ export default function App() {
           />
         )}
       </main>
+
+      {pendingShare && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Choose file format to share"
+          onClick={() => setPendingShare(null)}
+          className="no-print fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-surface text-on-surface border border-outline-variant/30 shadow-2xl p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-on-surface">
+                Choose File Format
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPendingShare(null)}
+                aria-label="Close format choice"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            <p className="text-xs text-on-surface-variant">
+              Select which file to download first before sharing via{' '}
+              {pendingShare.channel === 'whatsapp' ? 'WhatsApp' : 'Email'}:
+            </p>
+
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => handleConfirmPendingShare('excel')}
+                className="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/35 text-on-surface transition-colors"
+              >
+                <span className="material-symbols-outlined text-[24px] text-primary">
+                  table_view
+                </span>
+                <span className="text-xs font-bold">Excel (.xlsx)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleConfirmPendingShare('pdf')}
+                className="flex flex-col items-center justify-center gap-1.5 p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/35 text-on-surface transition-colors"
+              >
+                <span className="material-symbols-outlined text-[24px] text-primary">
+                  picture_as_pdf
+                </span>
+                <span className="text-xs font-bold">PDF (.pdf)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {newEntryModalOpen && (
         <div
