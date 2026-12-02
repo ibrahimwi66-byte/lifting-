@@ -44,6 +44,12 @@ interface PendingShareRequest {
   recipient: string;
 }
 
+interface DownloadedReadyNotice {
+  channel: ShareChannel;
+  filename: string;
+  recipient: string;
+}
+
 function loadFromStorage<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -66,7 +72,7 @@ function normalizePhoneDigits(rawPhone: string): string {
   return digitsOnly;
 }
 
-function openWhatsAppDirect(text: string, recipient: string): void {
+function openWhatsAppAppOnly(text: string, recipient: string): void {
   const cleanPhone = normalizePhoneDigits(recipient);
   const encodedText = encodeURIComponent(text);
 
@@ -75,19 +81,7 @@ function openWhatsAppDirect(text: string, recipient: string): void {
       ? `whatsapp://send?phone=${cleanPhone}&text=${encodedText}`
       : `whatsapp://send?text=${encodedText}`;
 
-  const webFallbackUrl =
-    cleanPhone.length >= 10
-      ? `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodedText}`
-      : `https://api.whatsapp.com/send?text=${encodedText}`;
-
-  const startTime = Date.now();
   window.location.href = appSchemeUrl;
-
-  window.setTimeout(() => {
-    if (document.visibilityState === 'visible' && Date.now() - startTime < 1800) {
-      window.location.href = webFallbackUrl;
-    }
-  }, 900);
 }
 
 function openMailDirect(recipient: string, subject: string, body: string): void {
@@ -97,128 +91,79 @@ function openMailDirect(recipient: string, subject: string, body: string): void 
   window.location.href = mailtoUrl;
 }
 
-function buildShareFileObject(
-  subset: EquipmentEntry[],
-  format: ShareFileFormat
-): File {
-  if (format === 'pdf') {
-    const safeName = 'Lifting_Register.pdf';
-    const escapePdf = (val: string) =>
-      val
-        .replace(/[^\x20-\x7E]/g, '?')
-        .replace(/\\/g, '\\\\')
-        .replace(/\(/g, '\\(')
-        .replace(/\)/g, '\\)');
+function buildPdfShareFile(subset: EquipmentEntry[]): File {
+  const safeName = 'Lifting_Register.pdf';
+  const escapePdf = (val: string) =>
+    val
+      .replace(/[^\x20-\x7E]/g, '?')
+      .replace(/\\/g, '\\\\')
+      .replace(/\(/g, '\\(')
+      .replace(/\)/g, '\\)');
 
-    const pad = (val: string, len: number) =>
-      val.length >= len ? val.slice(0, len - 1) + '.' : val.padEnd(len, ' ');
+  const pad = (val: string, len: number) =>
+    val.length >= len ? val.slice(0, len - 1) + '.' : val.padEnd(len, ' ');
 
-    const ops: string[] = [
-      '0.07 0.24 0.44 rg',
-      '36 765 540 42 re f',
-      '1 1 1 rg',
-      'BT /F2 14 Tf 48 788 Td (ENTRYPRO - LIFTING EQUIPMENT REGISTER) Tj ET',
-      'BT /F1 9 Tf 48 773 Td (Generated Report | Total Records: ' + subset.length + ') Tj ET',
-      '0.90 0.93 0.97 rg',
-      '36 738 540 20 re f',
-      '0.10 0.15 0.22 rg',
-      'BT /F2 8 Tf 42 745 Td (' +
-        escapePdf(
-          `${pad('#', 4)}${pad('DATE', 12)}${pad('WORK ORDER', 15)}${pad('ASSET ID', 15)}${pad('PLATFORM', 15)}${pad('RECEIVED TO', 18)}${pad('RECEIVED BY', 16)}`
-        ) +
-        ') Tj ET',
-      '0.75 0.80 0.86 RG 0.6 w 36 738 m 576 738 l S',
-    ];
-
-    let y = 722;
-    subset.slice(0, 32).forEach((entry, idx) => {
-      if (idx % 2 === 1) {
-        ops.push(`0.97 0.98 0.99 rg 36 ${y - 4} 540 18 re f`);
-      }
-      const rowText = `${pad(String(idx + 1), 4)}${pad(entry.date || '-', 12)}${pad(
-        entry.workOrderNumber || '-',
-        15
-      )}${pad(entry.assetId || '-', 15)}${pad(entry.platform || '-', 15)}${pad(
-        entry.receivedTo || '-',
-        18
-      )}${pad(entry.receivedBy || '-', 16)}`;
-
-      ops.push('0.12 0.14 0.18 rg');
-      ops.push(`BT /F1 8 Tf 42 ${y} Td (${escapePdf(rowText)}) Tj ET`);
-      ops.push(`0.88 0.90 0.93 RG 0.4 w 36 ${y - 4} m 576 ${y - 4} l S`);
-      y -= 19;
-    });
-
-    const stream = ops.join('\n');
-    const objs = [
-      '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
-      '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
-      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n',
-      `4 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`,
-      '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n',
-      '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>\nendobj\n',
-    ];
-
-    let pdf = '%PDF-1.4\n';
-    const offsets: number[] = [0];
-    for (const obj of objs) {
-      offsets.push(pdf.length);
-      pdf += obj;
-    }
-    const xrefStart = pdf.length;
-    pdf += `xref\n0 ${objs.length + 1}\n`;
-    pdf += '0000000000 65535 f \n';
-    for (let i = 1; i <= objs.length; i++) {
-      pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
-    }
-    pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
-
-    return new File([pdf], safeName, { type: 'application/pdf' });
-  }
-
-  const safeName = 'Lifting_Register.csv';
-  const escapeCsv = (val: unknown) => {
-    const str = String(val ?? '').replace(/"/g, '""');
-    return `"${str}"`;
-  };
-
-  const headers = [
-    '#',
-    'Date',
-    'Work Order',
-    'Asset ID',
-    'Platform',
-    'Division',
-    'Received To',
-    'Phone',
-    'Received By',
-    'Notes',
+  const ops: string[] = [
+    '0.07 0.24 0.44 rg',
+    '36 765 540 42 re f',
+    '1 1 1 rg',
+    'BT /F2 14 Tf 48 788 Td (ENTRYPRO - LIFTING EQUIPMENT REGISTER) Tj ET',
+    'BT /F1 9 Tf 48 773 Td (Generated Report | Total Records: ' + subset.length + ') Tj ET',
+    '0.90 0.93 0.97 rg',
+    '36 738 540 20 re f',
+    '0.10 0.15 0.22 rg',
+    'BT /F2 8 Tf 42 745 Td (' +
+      escapePdf(
+        `${pad('#', 4)}${pad('DATE', 12)}${pad('WORK ORDER', 15)}${pad('ASSET ID', 15)}${pad('PLATFORM', 15)}${pad('RECEIVED TO', 18)}${pad('RECEIVED BY', 16)}`
+      ) +
+      ') Tj ET',
+    '0.75 0.80 0.86 RG 0.6 w 36 738 m 576 738 l S',
   ];
 
-  const csvLines = [
-    headers.map(escapeCsv).join(','),
-    ...subset.map((item, idx) =>
-      [
-        idx + 1,
-        item.date || '',
-        item.workOrderNumber || '',
-        item.assetId || '',
-        item.platform || '',
-        item.division || '',
-        item.receivedTo || '',
-        item.phone || '',
-        item.receivedBy || '',
-        item.notes || '',
-      ]
-        .map(escapeCsv)
-        .join(',')
-    ),
-  ];
+  let y = 722;
+  subset.slice(0, 32).forEach((entry, idx) => {
+    if (idx % 2 === 1) {
+      ops.push(`0.97 0.98 0.99 rg 36 ${y - 4} 540 18 re f`);
+    }
+    const rowText = `${pad(String(idx + 1), 4)}${pad(entry.date || '-', 12)}${pad(
+      entry.workOrderNumber || '-',
+      15
+    )}${pad(entry.assetId || '-', 15)}${pad(entry.platform || '-', 15)}${pad(
+      entry.receivedTo || '-',
+      18
+    )}${pad(entry.receivedBy || '-', 16)}`;
 
-  const csvContent = '\uFEFF' + csvLines.join('\r\n');
-  return new File([csvContent], safeName, {
-    type: 'text/csv;charset=utf-8',
+    ops.push('0.12 0.14 0.18 rg');
+    ops.push(`BT /F1 8 Tf 42 ${y} Td (${escapePdf(rowText)}) Tj ET`);
+    ops.push(`0.88 0.90 0.93 RG 0.4 w 36 ${y - 4} m 576 ${y - 4} l S`);
+    y -= 19;
   });
+
+  const stream = ops.join('\n');
+  const objs = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n',
+    `4 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`,
+    '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n',
+    '6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>\nendobj\n',
+  ];
+
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [0];
+  for (const obj of objs) {
+    offsets.push(pdf.length);
+    pdf += obj;
+  }
+  const xrefStart = pdf.length;
+  pdf += `xref\n0 ${objs.length + 1}\n`;
+  pdf += '0000000000 65535 f \n';
+  for (let i = 1; i <= objs.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+  return new File([pdf], safeName, { type: 'application/pdf' });
 }
 
 export default function App() {
@@ -241,6 +186,7 @@ export default function App() {
   );
   const [exportFormat, setExportFormat] = useState<ShareFileFormat>('excel');
   const [pendingShare, setPendingShare] = useState<PendingShareRequest | null>(null);
+  const [downloadedNotice, setDownloadedNotice] = useState<DownloadedReadyNotice | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string>('');
@@ -297,16 +243,17 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!newEntryModalOpen && !pendingShare) return;
+    if (!newEntryModalOpen && !pendingShare && !downloadedNotice) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setNewEntryModalOpen(false);
         setPendingShare(null);
+        setDownloadedNotice(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [newEntryModalOpen, pendingShare]);
+  }, [newEntryModalOpen, pendingShare, downloadedNotice]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -457,58 +404,63 @@ export default function App() {
     recipient: string,
     format: ShareFileFormat
   ) => {
-    const shareFile = buildShareFileObject(subset, format);
     const cleanedRecipient = recipient.trim();
 
-    try {
-      const navAny = navigator as Navigator & {
-        canShare?: (data: ShareData) => boolean;
-      };
-      if (
-        typeof navigator.share === 'function' &&
-        typeof navAny.canShare === 'function' &&
-        navAny.canShare({ files: [shareFile] })
-      ) {
-        await navigator.share({
-          files: [shareFile],
-          title: shareFile.name,
-        });
-        recordActivity(
-          'share',
-          `${format.toUpperCase()} File Shared`,
-          `Shared ${shareFile.name}`
-        );
-        return;
+    if (format === 'pdf') {
+      const shareFile = buildPdfShareFile(subset);
+      try {
+        const navAny = navigator as Navigator & {
+          canShare?: (data: ShareData) => boolean;
+        };
+        if (
+          typeof navigator.share === 'function' &&
+          typeof navAny.canShare === 'function' &&
+          navAny.canShare({ files: [shareFile] })
+        ) {
+          await navigator.share({
+            files: [shareFile],
+            title: shareFile.name,
+          });
+          recordActivity(
+            'share',
+            'PDF File Shared',
+            `Shared ${shareFile.name}`
+          );
+          return;
+        }
+      } catch (err: any) {
+        if (err?.name === 'AbortError') {
+          return;
+        }
       }
-    } catch (err: any) {
-      if (err?.name === 'AbortError') {
-        return;
-      }
+
+      const filename = exportEntriesToPdf(subset);
+      recordActivity(
+        'export',
+        'PDF Downloaded for Sharing',
+        `Downloaded ${filename}`
+      );
+      setDownloadedNotice({
+        channel,
+        filename,
+        recipient: cleanedRecipient,
+      });
+      return;
     }
 
-    const filename =
-      format === 'pdf' ? exportEntriesToPdf(subset) : exportEntriesToExcel(subset);
-    showToast(`Downloading ${filename}...`);
-
-    window.setTimeout(() => {
-      const fileLabelText = `File ready: ${shareFile.name}`;
-      if (channel === 'whatsapp') {
-        openWhatsAppDirect(fileLabelText, cleanedRecipient);
-        recordActivity(
-          'share',
-          `${format.toUpperCase()} Downloaded for WhatsApp`,
-          `Downloaded ${filename}`
-        );
-      } else {
-        openMailDirect(cleanedRecipient, shareFile.name, fileLabelText);
-        recordActivity(
-          'share',
-          `${format.toUpperCase()} Downloaded for Email`,
-          `Downloaded ${filename}`
-        );
-      }
-      showToast(`Downloaded ${filename} — attach file`);
-    }, 650);
+    // Excel files (.xlsx / .csv) are blocked by browser Web Share API,
+    // so download the formatted Excel file directly and prompt user to attach it.
+    const filename = exportEntriesToExcel(subset);
+    recordActivity(
+      'export',
+      'Excel Downloaded for Sharing',
+      `Downloaded ${filename}`
+    );
+    setDownloadedNotice({
+      channel,
+      filename,
+      recipient: cleanedRecipient,
+    });
   };
 
   const handleRequestShareWhatsApp = (
@@ -713,7 +665,7 @@ export default function App() {
             </div>
 
             <p className="text-xs text-on-surface-variant">
-              Share file directly or download first for{' '}
+              Select file format for{' '}
               {pendingShare.channel === 'whatsapp' ? 'WhatsApp' : 'Email'}:
             </p>
 
@@ -726,7 +678,7 @@ export default function App() {
                 <span className="material-symbols-outlined text-[24px] text-primary">
                   table_view
                 </span>
-                <span className="text-xs font-bold">Excel (.csv)</span>
+                <span className="text-xs font-bold">Excel File</span>
               </button>
 
               <button
@@ -738,6 +690,72 @@ export default function App() {
                   picture_as_pdf
                 </span>
                 <span className="text-xs font-bold">PDF (.pdf)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {downloadedNotice && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="File Downloaded"
+          onClick={() => setDownloadedNotice(null)}
+          className="no-print fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-surface text-on-surface border border-outline-variant/30 shadow-2xl p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-on-surface">
+                File Downloaded
+              </h2>
+              <button
+                type="button"
+                onClick={() => setDownloadedNotice(null)}
+                aria-label="Close download notice"
+                className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
+
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              Saved <strong className="text-on-surface">{downloadedNotice.filename}</strong> to your Downloads folder. Open{' '}
+              {downloadedNotice.channel === 'whatsapp' ? 'WhatsApp' : 'Email'} and attach the downloaded file.
+            </p>
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDownloadedNotice(null)}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const current = downloadedNotice;
+                  setDownloadedNotice(null);
+                  if (current.channel === 'whatsapp') {
+                    openWhatsAppAppOnly(
+                      `Lifting Register: ${current.filename}`,
+                      current.recipient
+                    );
+                  } else {
+                    openMailDirect(
+                      current.recipient,
+                      current.filename,
+                      `Please find attached ${current.filename}`
+                    );
+                  }
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-primary text-on-primary hover:opacity-95"
+              >
+                Open {downloadedNotice.channel === 'whatsapp' ? 'WhatsApp' : 'Email'}
               </button>
             </div>
           </div>
