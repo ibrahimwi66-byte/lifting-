@@ -1,9 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ActiveTab, InspectorProfile } from '../types/register';
-import { PWAInstallButton } from './PWAInstallButton';
-
-const STITCH_LOGO_URL =
-  'https://lh3.googleusercontent.com/aida/ALJJyrA6APBBXlMVGCM8C8esQ6S-UtBYf0Mvj-RpYSVYkV5c-FKX2_NcrxQ4Vgf9mW6OhedYAKTc9n6xzODdCuUFqK2PiOWZuy9shvnyP0z68py8i5cqbzw_s6Di7WCJV7XjLyrENjyB-TAqSJyAXMSoDj_DXcn7RJq5Re3BWvZfEgn-sIpOUbVlVrK6RlFv4PU2mWxtG_ZaUxgA4GnR9fpYXSKVQ_8LZZrXFTEEhOoeqefZ';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -13,13 +9,6 @@ interface HeaderProps {
   onOpenProfile: () => void;
 }
 
-const TAB_TITLES: Record<ActiveTab, string> = {
-  'new-entry': 'New Entry',
-  register: 'Register',
-  'export-and-share': 'Export & Share',
-  activity: 'Activity',
-};
-
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   onSelectTab,
@@ -27,51 +16,41 @@ export const Header: React.FC<HeaderProps> = ({
   profile,
   onOpenProfile,
 }) => {
-  const [imgFailed, setImgFailed] = useState(false);
-
-  const navItems: { id: ActiveTab; label: string }[] = [
-    { id: 'register', label: `Register (${entryCount})` },
-    { id: 'export-and-share', label: 'Export & Share' },
-    { id: 'activity', label: 'Activity' },
+  const navItems: { id: ActiveTab; label: string; icon: string; badge?: number }[] = [
+    { id: 'register', label: 'Register', icon: 'inventory_2', badge: entryCount },
+    { id: 'new-entry', label: 'New Entry', icon: 'add_circle' },
+    { id: 'activity', label: 'Activity', icon: 'history' },
   ];
 
+  const initials = (profile.name || 'WI')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('');
+
   return (
-    <header className="no-print fixed top-0 left-0 right-0 z-40 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/25 pt-safe">
-      <div className="max-w-5xl mx-auto h-14 md:h-16 px-4 sm:px-6 flex items-center justify-between gap-3 md:gap-6">
-        {/* Left: EntryPro Brand */}
+    <header className="no-print fixed top-0 inset-x-0 z-40 h-14 md:h-16 bg-surface/95 backdrop-blur-md border-b border-outline-variant/25">
+      <div className="max-w-5xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => onSelectTab('register')}
-          className="flex items-center gap-2.5 min-w-0 text-left shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+          className="flex items-center gap-2.5 text-left group"
         >
-          {!imgFailed ? (
-            <img
-              alt="EntryPro App Logo"
-              className="h-8 w-auto object-contain shrink-0 rounded-md"
-              src={STITCH_LOGO_URL}
-              referrerPolicy="no-referrer"
-              onError={() => setImgFailed(true)}
-            />
-          ) : (
-            <div className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center shrink-0 shadow-sm">
-              <span className="material-symbols-outlined text-[20px]">precision_manufacturing</span>
-            </div>
-          )}
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="text-base font-bold text-primary tracking-tight whitespace-nowrap shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-primary text-on-primary flex items-center justify-center shadow-xs">
+            <span className="material-symbols-outlined text-[20px]">precision_manufacturing</span>
+          </div>
+          <div className="leading-tight">
+            <span className="text-sm sm:text-base font-extrabold tracking-tight text-on-surface block">
               EntryPro
             </span>
-            <span className="md:hidden text-xs font-semibold text-on-surface-variant truncate">
-              · {TAB_TITLES[activeTab]}
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant block">
+              Lifting Register
             </span>
           </div>
         </button>
 
-        {/* Center: Desktop Navigation Links */}
-        <nav
-          aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-6 text-sm font-semibold"
-        >
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1.5">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -79,49 +58,43 @@ export const Header: React.FC<HeaderProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`relative py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primary rounded ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
                   isActive
-                    ? 'text-primary'
-                    : 'text-on-surface-variant hover:text-on-surface'
+                    ? 'bg-primary text-on-primary shadow-xs'
+                    : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low'
                 }`}
               >
-                <span className="tabular-nums">{item.label}</span>
-                {isActive && (
-                  <span className="absolute left-0 right-0 -bottom-[1px] h-0.5 bg-primary rounded-full" />
+                <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
+                <span>{item.label}</span>
+                {typeof item.badge === 'number' && (
+                  <span
+                    className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums ${
+                      isActive
+                        ? 'bg-on-primary/20 text-on-primary'
+                        : 'bg-surface-container text-on-surface'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
                 )}
               </button>
             );
           })}
         </nav>
 
-        {/* Right: New Entry Button + Install CTA + Inspector Profile Action */}
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => onSelectTab('new-entry')}
-            className="inline-flex items-center gap-1.5 bg-primary text-on-primary text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow-sm hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
-          >
-            <span className="material-symbols-outlined text-[18px]">add</span>
-            <span>New Entry</span>
-          </button>
-
-          <PWAInstallButton />
-
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            title="Inspector defaults & profile"
-            aria-label={`Inspector profile: ${profile.name}`}
-            className="flex items-center gap-2 min-h-[44px] min-w-[44px] justify-end shrink-0 rounded-xl px-1.5 hover:bg-surface-container-low transition-colors focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            <span className="hidden lg:inline text-xs font-semibold text-on-surface-variant whitespace-nowrap">
-              {profile.name}
-            </span>
-            <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-sm">
-              <span className="material-symbols-outlined text-[18px]">person</span>
-            </div>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          aria-label="Inspector profile settings"
+          className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/25 transition-colors"
+        >
+          <div className="w-7 h-7 rounded-lg bg-primary-container text-on-primary-container text-xs font-bold flex items-center justify-center">
+            {initials || 'WI'}
+          </div>
+          <span className="hidden sm:inline text-xs font-semibold text-on-surface max-w-[120px] truncate">
+            {profile.name || 'Inspector'}
+          </span>
+        </button>
       </div>
     </header>
   );
