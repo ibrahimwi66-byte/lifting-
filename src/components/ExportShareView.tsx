@@ -4,15 +4,35 @@ import { EquipmentEntry } from '../types/register';
 interface ExportShareViewProps {
   entries: EquipmentEntry[];
   selectedIds: string[];
+  waRecipient: string;
+  emailRecipient: string;
+  exportFormat: 'excel' | 'pdf';
+  onChangeWaRecipient: (value: string) => void;
+  onChangeEmailRecipient: (value: string) => void;
+  onChangeExportFormat: (format: 'excel' | 'pdf') => void;
   onDownloadExcel: (subset: EquipmentEntry[]) => void;
   onDownloadPdf: (subset: EquipmentEntry[]) => void;
-  onShareWhatsApp: (subset: EquipmentEntry[], recipient?: string) => void;
-  onShareEmail: (subset: EquipmentEntry[], recipientEmail?: string) => void;
+  onShareWhatsApp: (
+    subset: EquipmentEntry[],
+    recipient?: string,
+    format?: 'excel' | 'pdf'
+  ) => void;
+  onShareEmail: (
+    subset: EquipmentEntry[],
+    recipientEmail?: string,
+    format?: 'excel' | 'pdf'
+  ) => void;
 }
 
 export const ExportShareView: React.FC<ExportShareViewProps> = ({
   entries,
   selectedIds,
+  waRecipient,
+  emailRecipient,
+  exportFormat,
+  onChangeWaRecipient,
+  onChangeEmailRecipient,
+  onChangeExportFormat,
   onDownloadExcel,
   onDownloadPdf,
   onShareWhatsApp,
@@ -21,8 +41,6 @@ export const ExportShareView: React.FC<ExportShareViewProps> = ({
   const [scope, setScope] = useState<'all' | 'selected'>(
     selectedIds.length > 0 ? 'selected' : 'all'
   );
-  const [waRecipient, setWaRecipient] = useState<string>('');
-  const [emailRecipient, setEmailRecipient] = useState<string>('');
 
   const targetEntries = useMemo(() => {
     if (scope === 'selected' && selectedIds.length > 0) {
@@ -44,7 +62,7 @@ export const ExportShareView: React.FC<ExportShareViewProps> = ({
             Export & Share
           </h1>
           <p className="text-sm text-on-surface-variant mt-0.5">
-            Generate spreadsheet registers, printable PDF reports, or instant dispatch summaries.
+            Generate spreadsheet registers, printable PDF reports, or instant dispatch files.
           </p>
         </div>
 
@@ -95,9 +113,11 @@ export const ExportShareView: React.FC<ExportShareViewProps> = ({
         </div>
         <div>
           <div className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-            Format Ready
+            Selected File Type
           </div>
-          <div className="text-sm font-bold text-primary mt-1.5">XLSX · PDF · Text</div>
+          <div className="text-sm font-bold text-primary mt-1.5">
+            {exportFormat === 'pdf' ? 'PDF (.pdf)' : 'Excel (.xlsx)'}
+          </div>
         </div>
       </div>
 
@@ -153,9 +173,41 @@ export const ExportShareView: React.FC<ExportShareViewProps> = ({
 
       {/* Share Instantly Section */}
       <section className="space-y-3">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-          Share Instantly
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+            Share File (Download First, Then Attach)
+          </h2>
+
+          <div
+            role="group"
+            aria-label="Choose file format to share"
+            className="inline-flex rounded-xl bg-surface-container-low p-1 border border-outline-variant/30"
+          >
+            <button
+              type="button"
+              onClick={() => onChangeExportFormat('excel')}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                exportFormat === 'excel'
+                  ? 'bg-primary text-on-primary shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              Excel (.xlsx)
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeExportFormat('pdf')}
+              className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                exportFormat === 'pdf'
+                  ? 'bg-primary text-on-primary shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              PDF (.pdf)
+            </button>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* WhatsApp Card */}
           <div className="p-4 rounded-2xl bg-surface-container-low border border-outline-variant/25 space-y-3">
@@ -166,7 +218,7 @@ export const ExportShareView: React.FC<ExportShareViewProps> = ({
               <div>
                 <div className="text-sm font-bold text-on-surface">Share via WhatsApp</div>
                 <div className="text-xs text-on-surface-variant">
-                  Copies formatted summary & opens WhatsApp
+                  Downloads {exportFormat === 'pdf' ? 'PDF' : 'Excel'} file first, then opens WhatsApp
                 </div>
               </div>
             </div>
@@ -182,7 +234,7 @@ export const ExportShareView: React.FC<ExportShareViewProps> = ({
                 id="wa-recipient"
                 type="tel"
                 value={waRecipient}
-                onChange={(e) => setWaRecipient(e.target.value)}
+                onChange={(e) => onChangeWaRecipient(e.target.value)}
                 placeholder="Enter WhatsApp number with country code..."
                 className="w-full rounded-xl bg-surface border border-outline-variant/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-2 focus:outline-primary"
               />
@@ -190,11 +242,15 @@ export const ExportShareView: React.FC<ExportShareViewProps> = ({
 
             <button
               type="button"
-              onClick={() => onShareWhatsApp(targetEntries, waRecipient.trim())}
+              onClick={() =>
+                onShareWhatsApp(targetEntries, waRecipient.trim(), exportFormat)
+              }
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary text-sm font-semibold py-2.5 px-4 hover:opacity-95 transition-opacity"
             >
               <span className="material-symbols-outlined text-[18px]">send</span>
-              <span>Share WhatsApp</span>
+              <span>
+                Share {exportFormat === 'pdf' ? 'PDF' : 'Excel'} via WhatsApp
+              </span>
             </button>
           </div>
 
@@ -207,7 +263,7 @@ export const ExportShareView: React.FC<ExportShareViewProps> = ({
               <div>
                 <div className="text-sm font-bold text-on-surface">Share via Email</div>
                 <div className="text-xs text-on-surface-variant">
-                  Copies summary & opens default mail client
+                  Downloads {exportFormat === 'pdf' ? 'PDF' : 'Excel'} file first, then opens mail app
                 </div>
               </div>
             </div>
@@ -223,7 +279,7 @@ export const ExportShareView: React.FC<ExportShareViewProps> = ({
                 id="email-recipient"
                 type="email"
                 value={emailRecipient}
-                onChange={(e) => setEmailRecipient(e.target.value)}
+                onChange={(e) => onChangeEmailRecipient(e.target.value)}
                 placeholder="Enter recipient email address..."
                 className="w-full rounded-xl bg-surface border border-outline-variant/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-2 focus:outline-primary"
               />
@@ -231,11 +287,15 @@ export const ExportShareView: React.FC<ExportShareViewProps> = ({
 
             <button
               type="button"
-              onClick={() => onShareEmail(targetEntries, emailRecipient.trim())}
+              onClick={() =>
+                onShareEmail(targetEntries, emailRecipient.trim(), exportFormat)
+              }
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary text-sm font-semibold py-2.5 px-4 hover:opacity-95 transition-opacity"
             >
               <span className="material-symbols-outlined text-[18px]">forward_to_inbox</span>
-              <span>Share Email</span>
+              <span>
+                Share {exportFormat === 'pdf' ? 'PDF' : 'Excel'} via Email
+              </span>
             </button>
           </div>
         </div>
