@@ -129,7 +129,7 @@ export default function App() {
     []
   );
 
-  const handleAddEntry = async (entry: New EntryEntry) => {
+  const handleAddEntry = async (entry: EquipmentEntry) => {
   setEntries((prev) => [entry, ...prev]);
   setActiveTab('register');
   showToast(`Saved ${entry.assetId} · View Register`, entry.id);
@@ -144,7 +144,7 @@ export default function App() {
   }
 };
 
-const handleUpdateEntry = async (updatedEntry: New EntryEntry) => {
+const handleUpdateEntry = async (updatedEntry: EquipmentEntry) => {
   setEntries((prev) =>
     prev.map((item) => (item.id === updatedEntry.id ? updatedEntry : item))
   );
@@ -192,7 +192,7 @@ const handleUpdateEntry = async (updatedEntry: New EntryEntry) => {
     setSelectedIds([]);
   };
 
-  const handleDownloadExcel = (subset: New EntryEntry[]) => {
+  const handleDownloadExcel = (subset: EquipmentEntry[]) => {
     if (subset.length === 0) {
       showToast('No records available to export');
       return;
@@ -206,7 +206,7 @@ const handleUpdateEntry = async (updatedEntry: New EntryEntry) => {
     showToast(`Downloaded ${filename}`);
   };
 
-  const handleDownloadPdf = (subset: New EntryEntry[]) => {
+  const handleDownloadPdf = (subset: EquipmentEntry[]) => {
     if (subset.length === 0) {
       showToast('No records available to export');
       return;
@@ -221,7 +221,7 @@ const handleUpdateEntry = async (updatedEntry: New EntryEntry) => {
   };
 
   const handleShareWhatsApp = async (
-    subset: New EntryEntry[],
+    subset: EquipmentEntry[],
     recipient = '+1 (555) 948-2201'
   ) => {
     if (subset.length === 0) {
@@ -245,7 +245,7 @@ const handleUpdateEntry = async (updatedEntry: New EntryEntry) => {
   };
 
   const handleShareEmail = async (
-    subset: New EntryEntry[],
+    subset: EquipmentEntry[],
     recipientEmail = 'dispatch@logistics.com'
   ) => {
     if (subset.length === 0) {
@@ -254,7 +254,7 @@ const handleUpdateEntry = async (updatedEntry: New EntryEntry) => {
     }
     const summary = buildManifestSummaryText(subset);
     await copyToClipboard(summary);
-    const subject = `EntryPro Lifting New Entry Register (${subset.length} records)`;
+    const subject = `EntryPro Lifting Equipment Register (${subset.length} records)`;
     const mailtoUrl = `mailto:${encodeURIComponent(recipientEmail)}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(summary)}`;
@@ -321,7 +321,7 @@ const handleUpdateEntry = async (updatedEntry: New EntryEntry) => {
       </div>
 
       <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-14 md:pt-16 pb-20 md:pb-10">
-        {activeTab === 'New Entry' && (
+        {activeTab === 'Equipment' && (
           <NewEntryView
             profile={profile}
             onAddEntry={handleAddEntry}
@@ -342,7 +342,7 @@ const handleUpdateEntry = async (updatedEntry: New EntryEntry) => {
             onDownloadPdf={handleDownloadPdf}
             onShareWhatsApp={(subset) => handleShareWhatsApp(subset)}
             onShareEmail={(subset) => handleShareEmail(subset)}
-            onAddNewClick={() => setActiveTab('New Entry')}
+            onAddNewClick={() => setActiveTab('Equipment')}
             onShowToast={showToast}
           />
         )}
