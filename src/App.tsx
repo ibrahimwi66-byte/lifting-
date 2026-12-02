@@ -746,3 +746,19 @@ export default function App() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {newEntryModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="New Equipment Entry"
+          onClick={() => setNewEntryModalOpen(false)}
+          className="no-print fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-3 sm:p-6 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-4xl bg-surface text-on-surface rounded-2xl shadow-2xl border border-outline-variant/30 my-auto max-h-[90dvh] overflow-y-auto p-4 sm:p-6"
+          >
+            <div className="flex items-center justify-between gap-3 pb-4 mb-4
