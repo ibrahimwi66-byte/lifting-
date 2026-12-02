@@ -32,6 +32,8 @@ const STORAGE_KEYS = {
   ENTRIES: 'entrypro_lifting_entries_v1',
   ACTIVITY: 'entrypro_lifting_activity_v1',
   PROFILE: 'entrypro_inspector_profile_v1',
+  WA_RECIPIENT: 'entrypro_wa_recipient_v1',
+  EMAIL_RECIPIENT: 'entrypro_email_recipient_v1',
 };
 
 const SHARED_WORKSPACE_CODE = 'ENTRYPRO-SYNC';
@@ -57,6 +59,12 @@ export default function App() {
   );
   const [profile, setProfile] = useState<InspectorProfile>(() =>
     loadFromStorage(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE)
+  );
+  const [waRecipient, setWaRecipient] = useState<string>(() =>
+    loadFromStorage(STORAGE_KEYS.WA_RECIPIENT, '')
+  );
+  const [emailRecipient, setEmailRecipient] = useState<string>(() =>
+    loadFromStorage(STORAGE_KEYS.EMAIL_RECIPIENT, '')
   );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -87,6 +95,22 @@ export default function App() {
       // Ignore storage errors
     }
   }, [profile]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.WA_RECIPIENT, JSON.stringify(waRecipient));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [waRecipient]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.EMAIL_RECIPIENT, JSON.stringify(emailRecipient));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [emailRecipient]);
 
   useEffect(() => {
     const unsubscribe = subscribeToWorkspaceEntries(SHARED_WORKSPACE_CODE, (cloudEntries) => {
@@ -251,17 +275,15 @@ export default function App() {
     showToast(`Downloaded ${filename}`);
   };
 
-  const handleShareWhatsApp = async (
-    subset: EquipmentEntry[],
-    recipient = '+1 (555) 948-2201'
-  ) => {
+  const handleShareWhatsApp = async (subset: EquipmentEntry[], recipient?: string) => {
     if (subset.length === 0) {
       showToast('No records available to share');
       return;
     }
+    const resolvedRecipient = (recipient ?? waRecipient).trim();
     const summary = buildManifestSummaryText(subset);
     await copyToClipboard(summary);
-    const digits = recipient.replace(/[^\d]/g, '');
+    const digits = resolvedRecipient.replace(/[^\d]/g, '');
     const waUrl = digits
       ? `https://wa.me/${digits}?text=${encodeURIComponent(summary)}`
       : `https://wa.me/?text=${encodeURIComponent(summary)}`;
@@ -269,31 +291,33 @@ export default function App() {
     recordActivity(
       'share',
       'Register Shared via WhatsApp',
-      `Prepared ${subset.length} ${subset.length === 1 ? 'record' : 'records'} for ${recipient}`,
+      resolvedRecipient
+        ? `Prepared ${subset.length} ${subset.length === 1 ? 'record' : 'records'} for ${resolvedRecipient}`
+        : `Prepared ${subset.length} ${subset.length === 1 ? 'record' : 'records'}`,
       subset.length === 1 ? subset[0].workOrderNumber : undefined
     );
     showToast(`WhatsApp summary ready & copied (${subset.length} records)`);
   };
 
-  const handleShareEmail = async (
-    subset: EquipmentEntry[],
-    recipientEmail = 'dispatch@logistics.com'
-  ) => {
+  const handleShareEmail = async (subset: EquipmentEntry[], recipientEmail?: string) => {
     if (subset.length === 0) {
       showToast('No records available to share');
       return;
     }
+    const resolvedEmail = (recipientEmail ?? emailRecipient).trim();
     const summary = buildManifestSummaryText(subset);
     await copyToClipboard(summary);
     const subject = `EntryPro Lifting Equipment Register (${subset.length} records)`;
     const mailtoUrl = `mailto:${encodeURIComponent(
-      recipientEmail
+      resolvedEmail
     )}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(summary)}`;
     triggerExternalLink(mailtoUrl);
     recordActivity(
       'share',
       'Register Shared via Email',
-      `Prepared report for ${recipientEmail} (${subset.length} records)`,
+      resolvedEmail
+        ? `Prepared report for ${resolvedEmail} (${subset.length} records)`
+        : `Prepared report (${subset.length} records)`,
       subset.length === 1 ? subset[0].workOrderNumber : undefined
     );
     showToast(`Email draft opened & summary copied`);
@@ -362,8 +386,8 @@ export default function App() {
             onDeleteEntry={handleDeleteEntry}
             onDownloadExcel={handleDownloadExcel}
             onDownloadPdf={handleDownloadPdf}
-            onShareWhatsApp={(subset) => handleShareWhatsApp(subset)}
-            onShareEmail={(subset) => handleShareEmail(subset)}
+            onShareWhatsApp={(subset) => handleShareWhatsApp(subset, waRecipient)}
+            onShareEmail={(subset) => handleShareEmail(subset, emailRecipient)}
             onAddNewClick={handleOpenNewEntry}
             onShowToast={showToast}
           />
@@ -372,6 +396,10 @@ export default function App() {
           <ExportShareView
             entries={entries}
             selectedIds={selectedIds}
+            waRecipient={waRecipient}
+            emailRecipient={emailRecipient}
+            onChangeWaRecipient={setWaRecipient}
+            onChangeEmailRecipient={setEmailRecipient}
             onDownloadExcel={handleDownloadExcel}
             onDownloadPdf={handleDownloadPdf}
             onShareWhatsApp={handleShareWhatsApp}
