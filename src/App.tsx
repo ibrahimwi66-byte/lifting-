@@ -64,6 +64,7 @@ export default function App() {
   const [emailRecipient, setEmailRecipient] = useState<string>(() =>
     loadFromStorage(STORAGE_KEYS.EMAIL_RECIPIENT, '')
   );
+  const [exportFormat, setExportFormat] = useState<'excel' | 'pdf'>('excel');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string>('');
@@ -273,12 +274,17 @@ export default function App() {
     showToast(`Downloaded ${filename}`);
   };
 
-  const handleShareWhatsApp = (subset: EquipmentEntry[], recipient?: string) => {
+  const handleShareWhatsApp = (
+    subset: EquipmentEntry[],
+    recipient?: string,
+    format: 'excel' | 'pdf' = exportFormat
+  ) => {
     if (subset.length === 0) {
       showToast('No records available to share');
       return;
     }
-    const filename = exportEntriesToExcel(subset);
+    const filename =
+      format === 'pdf' ? exportEntriesToPdf(subset) : exportEntriesToExcel(subset);
     const resolvedRecipient = (recipient ?? waRecipient).trim();
     const fileOnlyText = `Attached file ready to send: ${filename}`;
     showToast(`Downloading ${filename} first...`);
@@ -291,22 +297,27 @@ export default function App() {
       triggerExternalLink(waUrl);
       recordActivity(
         'share',
-        'Excel Downloaded for WhatsApp Attachment',
+        `${format.toUpperCase()} Downloaded for WhatsApp Attachment`,
         resolvedRecipient
           ? `Downloaded ${filename} to attach for ${resolvedRecipient}`
           : `Downloaded ${filename} to attach`,
         subset.length === 1 ? subset[0].workOrderNumber : undefined
       );
       showToast(`File downloaded — attach ${filename} in WhatsApp`);
-    }, 600);
+    }, 650);
   };
 
-  const handleShareEmail = (subset: EquipmentEntry[], recipientEmail?: string) => {
+  const handleShareEmail = (
+    subset: EquipmentEntry[],
+    recipientEmail?: string,
+    format: 'excel' | 'pdf' = exportFormat
+  ) => {
     if (subset.length === 0) {
       showToast('No records available to share');
       return;
     }
-    const filename = exportEntriesToPdf(subset);
+    const filename =
+      format === 'pdf' ? exportEntriesToPdf(subset) : exportEntriesToExcel(subset);
     const resolvedEmail = (recipientEmail ?? emailRecipient).trim();
     const fileOnlyText = `Attached file ready to send: ${filename}`;
     showToast(`Downloading ${filename} first...`);
@@ -319,14 +330,14 @@ export default function App() {
       triggerExternalLink(mailtoUrl);
       recordActivity(
         'share',
-        'PDF Downloaded for Email Attachment',
+        `${format.toUpperCase()} Downloaded for Email Attachment`,
         resolvedEmail
           ? `Downloaded ${filename} to attach for ${resolvedEmail}`
           : `Downloaded ${filename} to attach`,
         subset.length === 1 ? subset[0].workOrderNumber : undefined
       );
       showToast(`File downloaded — attach ${filename} in Email`);
-    }, 600);
+    }, 650);
   };
 
   const handleDeleteActivity = (id: string) => {
@@ -392,8 +403,12 @@ export default function App() {
             onDeleteEntry={handleDeleteEntry}
             onDownloadExcel={handleDownloadExcel}
             onDownloadPdf={handleDownloadPdf}
-            onShareWhatsApp={(subset) => handleShareWhatsApp(subset, waRecipient)}
-            onShareEmail={(subset) => handleShareEmail(subset, emailRecipient)}
+            onShareWhatsApp={(subset) =>
+              handleShareWhatsApp(subset, waRecipient, exportFormat)
+            }
+            onShareEmail={(subset) =>
+              handleShareEmail(subset, emailRecipient, exportFormat)
+            }
             onAddNewClick={handleOpenNewEntry}
             onShowToast={showToast}
           />
@@ -404,8 +419,10 @@ export default function App() {
             selectedIds={selectedIds}
             waRecipient={waRecipient}
             emailRecipient={emailRecipient}
+            exportFormat={exportFormat}
             onChangeWaRecipient={setWaRecipient}
             onChangeEmailRecipient={setEmailRecipient}
+            onChangeExportFormat={setExportFormat}
             onDownloadExcel={handleDownloadExcel}
             onDownloadPdf={handleDownloadPdf}
             onShareWhatsApp={handleShareWhatsApp}
