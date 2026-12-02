@@ -14,7 +14,7 @@ interface HeaderProps {
 }
 
 const TAB_TITLES: Record<ActiveTab, string> = {
-  equipment: 'Lifting Equipment Registers',
+  'new-entry': 'New Entry',
   register: 'Register',
   'export-and-share': 'Export & Share',
   activity: 'Activity',
@@ -30,7 +30,6 @@ export const Header: React.FC<HeaderProps> = ({
   const [imgFailed, setImgFailed] = useState(false);
 
   const navItems: { id: ActiveTab; label: string }[] = [
-    { id: 'equipment', label: 'Equipment' },
     { id: 'register', label: `Register (${entryCount})` },
     { id: 'export-and-share', label: 'Export & Share' },
     { id: 'activity', label: 'Activity' },
@@ -38,7 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="no-print fixed top-0 left-0 right-0 z-40 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/25 pt-safe">
-      <div className="max-w-5xl mx-auto h-14 md:h-16 px-4 sm:px-6 flex items-center justify-between gap-4 md:gap-8">
+      <div className="max-w-5xl mx-auto h-14 md:h-16 px-4 sm:px-6 flex items-center justify-between gap-3 md:gap-6">
         {/* Left: EntryPro Brand */}
         <button
           type="button"
@@ -95,9 +94,19 @@ export const Header: React.FC<HeaderProps> = ({
           })}
         </nav>
 
-        {/* Right: Install CTA + Inspector Profile Action */}
+        {/* Right: New Entry Button + Install CTA + Inspector Profile Action */}
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => onSelectTab('new-entry')}
+            className="inline-flex items-center gap-1.5 bg-primary text-on-primary text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow-sm hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
+          >
+            <span className="material-symbols-outlined text-[18px]">add</span>
+            <span>New Entry</span>
+          </button>
+
           <PWAInstallButton />
+
           <button
             type="button"
             onClick={onOpenProfile}
