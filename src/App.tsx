@@ -55,6 +55,136 @@ function loadFromStorage<T>(key: string, fallback: T): T {
   }
 }
 
+function buildShareFileObject(
+  subset: EquipmentEntry[],
+  format: ShareFileFormat
+): File {
+  const safeName = format === 'pdf' ? 'Lifting_Register.pdf' : 'Lifting_Register.xlsx';
+
+  if (format === 'pdf') {
+    const lines: string[] = [
+      'EntryPro - Lifting Equipment Register',
+      `Records: ${subset.length}`,
+      '----------------------------------------',
+    ];
+    subset.forEach((entry, idx) => {
+      lines.push(
+        `${idx + 1}. WO: ${entry.workOrderNumber || '-'} | Asset: ${entry.assetId || '-'}`
+      );
+      lines.push(
+        `Platform: ${entry.platform || '-'} | Division: ${entry.division || '-'}`
+      );
+      lines.push(
+        `To: ${entry.receivedTo || '-'} | By: ${entry.receivedBy || '-'}`
+      );
+      if (entry.notes) {
+        lines.push(`Notes: ${entry.notes}`);
+      }
+      lines.push('');
+    });
+
+    const escapePdf = (val: string) =>
+      val
+        .replace(/[^\x20-\x7E]/g, '?')
+        .replace(/\\/g, '\\\\')
+        .replace(/\(/g, '\\(')
+        .replace(/\)/g, '\\)');
+
+    const ops: string[] = ['BT', '/F1 10 Tf', '40 790 Td', '14 TL'];
+    lines.slice(0, 48).forEach((line, i) => {
+      ops.push(i === 0 ? `(${escapePdf(line)}) Tj` : `T* (${escapePdf(line)}) Tj`);
+    });
+    ops.push('ET');
+
+    const stream = ops.join('\n');
+    const objs = [
+      '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+      '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
+      `4 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`,
+      '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+    ];
+
+    let pdf = '%PDF-1.4\n';
+    const offsets: number[] = [0];
+    for (const obj of objs) {
+      offsets.push(pdf.length);
+      pdf += obj;
+    }
+    const xrefStart = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objs.length; i++) {
+      pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    }
+    pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+    return new File([pdf], safeName, { type: 'application/pdf' });
+  }
+
+  const escapeXml = (val: unknown) =>
+    String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+
+  const headers = [
+    '#',
+    'Date',
+    'Work Order',
+    'Asset ID',
+    'Platform',
+    'Division',
+    'Received To',
+    'Phone',
+    'Received By',
+    'Notes',
+  ];
+
+  const rows = [
+    headers,
+    ...subset.map((item, idx) => [
+      idx + 1,
+      item.date || '',
+      item.workOrderNumber || '',
+      item.assetId || '',
+      item.platform || '',
+      item.division || '',
+      item.receivedTo || '',
+      item.phone || '',
+      item.receivedBy || '',
+      item.notes || '',
+    ]),
+  ];
+
+  const xmlRows = rows
+    .map(
+      (r) =>
+        `<Row>${r
+          .map((c) =>
+            typeof c === 'number'
+              ? `<Cell><Data ss:Type="Number">${c}</Data></Cell>`
+              : `<Cell><Data ss:Type="String">${escapeXml(c)}</Data></Cell>`
+          )
+          .join('')}</Row>`
+    )
+    .join('');
+
+  const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Worksheet ss:Name="Register">
+    <Table>${xmlRows}</Table>
+  </Worksheet>
+</Workbook>`;
+
+  return new File([xml], safeName, {
+    type: 'application/vnd.ms-excel;charset=utf-8;',
+  });
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('register');
   const [newEntryModalOpen, setNewEntryModalOpen] = useState<boolean>(false);
@@ -266,7 +396,7 @@ export default function App() {
     recordActivity(
       'export',
       'Excel Register Exported',
-      `Downloaded ${filename} (${subset.length} ${subset.length === 1 ? 'record' : 'records'})`
+      `Downloaded ${filename}`
     );
     showToast(`Downloaded ${filename}`);
   };
@@ -280,12 +410,12 @@ export default function App() {
     recordActivity(
       'export',
       'PDF Report Exported',
-      `Downloaded ${filename} (${subset.length} ${subset.length === 1 ? 'record' : 'records'})`
+      `Downloaded ${filename}`
     );
     showToast(`Downloaded ${filename}`);
   };
 
-  const executeDownloadThenOpenChannel = (
+  const executeDownloadThenShareFile = async (
     channel: ShareChannel,
     subset: EquipmentEntry[],
     recipient: string,
@@ -293,35 +423,57 @@ export default function App() {
   ) => {
     const filename =
       format === 'pdf' ? exportEntriesToPdf(subset) : exportEntriesToExcel(subset);
+    const shareFile = buildShareFileObject(subset, format);
     const cleanedRecipient = recipient.trim();
-    const attachmentOnlyText = `File attached: ${filename}`;
     showToast(`Downloading ${filename}...`);
 
+    try {
+      const navAny = navigator as Navigator & {
+        canShare?: (data: ShareData) => boolean;
+      };
+      if (
+        typeof navigator.share === 'function' &&
+        typeof navAny.canShare === 'function' &&
+        navAny.canShare({ files: [shareFile] })
+      ) {
+        await navigator.share({
+          files: [shareFile],
+          title: shareFile.name,
+        });
+        recordActivity(
+          'share',
+          `${format.toUpperCase()} File Shared`,
+          `Shared ${shareFile.name}`
+        );
+        return;
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        return;
+      }
+    }
+
     window.setTimeout(() => {
+      const noPhoneText = `Attached file: ${shareFile.name}`;
       if (channel === 'whatsapp') {
-        const digits = cleanedRecipient.replace(/[^\d]/g, '');
-        const waUrl = digits
-          ? `https://wa.me/${digits}?text=${encodeURIComponent(attachmentOnlyText)}`
-          : `https://wa.me/?text=${encodeURIComponent(attachmentOnlyText)}`;
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(noPhoneText)}`;
         triggerExternalLink(waUrl);
         recordActivity(
           'share',
           `${format.toUpperCase()} Downloaded for WhatsApp`,
-          `Downloaded ${filename} to attach`,
-          subset.length === 1 ? subset[0].workOrderNumber : undefined
+          `Downloaded ${filename}`
         );
       } else {
         const mailtoUrl = `mailto:${encodeURIComponent(
           cleanedRecipient
-        )}?subject=${encodeURIComponent(filename)}&body=${encodeURIComponent(
-          attachmentOnlyText
+        )}?subject=${encodeURIComponent(shareFile.name)}&body=${encodeURIComponent(
+          noPhoneText
         )}`;
         triggerExternalLink(mailtoUrl);
         recordActivity(
           'share',
           `${format.toUpperCase()} Downloaded for Email`,
-          `Downloaded ${filename} to attach`,
-          subset.length === 1 ? subset[0].workOrderNumber : undefined
+          `Downloaded ${filename}`
         );
       }
       showToast(`Downloaded ${filename} — attach file`);
@@ -347,7 +499,7 @@ export default function App() {
       });
       return;
     }
-    executeDownloadThenOpenChannel(
+    void executeDownloadThenShareFile(
       'whatsapp',
       subset,
       resolvedRecipient,
@@ -374,7 +526,7 @@ export default function App() {
       });
       return;
     }
-    executeDownloadThenOpenChannel(
+    void executeDownloadThenShareFile(
       'email',
       subset,
       resolvedEmail,
@@ -387,7 +539,7 @@ export default function App() {
     const current = pendingShare;
     setExportFormat(chosenFormat);
     setPendingShare(null);
-    executeDownloadThenOpenChannel(
+    void executeDownloadThenShareFile(
       current.channel,
       current.subset,
       current.recipient,
@@ -530,7 +682,7 @@ export default function App() {
             </div>
 
             <p className="text-xs text-on-surface-variant">
-              Select which file to download first before sharing via{' '}
+              Download file first, then share via{' '}
               {pendingShare.channel === 'whatsapp' ? 'WhatsApp' : 'Email'}:
             </p>
 
