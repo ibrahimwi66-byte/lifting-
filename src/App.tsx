@@ -448,8 +448,6 @@ export default function App() {
       return;
     }
 
-    // Excel files (.xlsx / .csv) are blocked by browser Web Share API,
-    // so download the formatted Excel file directly and prompt user to attach it.
     const filename = exportEntriesToExcel(subset);
     recordActivity(
       'export',
@@ -742,7 +740,7 @@ export default function App() {
                   setDownloadedNotice(null);
                   if (current.channel === 'whatsapp') {
                     openWhatsAppAppOnly(
-                      `Lifting Register: ${current.filename}`,
+                      'EntryPro Lifting Equipment Register',
                       current.recipient
                     );
                   } else {
