@@ -11,7 +11,7 @@ interface ExtractedPdfImage {
   data: Uint8Array;
   width: number;
   height: number;
-  filter: '/DCTDecode' | '/FlateDecode';
+  filter: '/DCTDecode';
   colorSpace: '/DeviceRGB';
   bitsPerComponent: number;
 }
@@ -54,6 +54,38 @@ function escapePdfText(value: unknown): string {
     .replace(/\\/g, '\\\\')
     .replace(/\(/g, '\\(')
     .replace(/\)/g, '\\)');
+}
+
+function wrapPdfText(text: string, maxChars: number): string[] {
+  const clean = String(text ?? '').trim();
+  if (!clean) return [''];
+  const words = clean.split(/\s+/);
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    if (word.length > maxChars) {
+      if (current) {
+        lines.push(current);
+        current = '';
+      }
+      for (let i = 0; i < word.length; i += maxChars) {
+        lines.push(word.slice(i, i + maxChars));
+      }
+      continue;
+    }
+
+    const candidate = current ? `${current} ${word}` : word;
+    if (candidate.length <= maxChars) {
+      current = candidate;
+    } else {
+      if (current) lines.push(current);
+      current = word;
+    }
+  }
+
+  if (current) lines.push(current);
+  return lines;
 }
 
 function triggerBlobDownload(blob: Blob, filename: string): void {
@@ -106,11 +138,11 @@ export function getEntryPhotoSources(item: EquipmentEntry): string[] {
 
 function getEntryPhotoLinksText(item: EquipmentEntry): string {
   const sources = getEntryPhotoSources(item);
-  if (sources.length === 0) return '';
+  if (sources.length === 0) return 'No Photo';
   return sources
     .map((src, idx) => {
       if (src.startsWith('data:image/')) {
-        return `Photo ${idx + 1}: [Embedded Image]`;
+        return `Image ${idx + 1} Attached`;
       }
       return src;
     })
@@ -121,8 +153,7 @@ export function buildManifestSummaryText(entries: EquipmentEntry[]): string {
   return entries
     .map((e, idx) => {
       const links = getEntryPhotoLinksText(e);
-      const photoPart = links ? ` | Photos: ${links}` : '';
-      return `${idx + 1}. WO: ${e.workOrderNumber} | Asset: ${e.assetId} | Platform: ${e.platform} | Division: ${e.division} | To: ${e.receivedTo} | By: ${e.receivedBy}${photoPart}`;
+      return `${idx + 1}. WO: ${e.workOrderNumber} | Asset: ${e.assetId} | Platform: ${e.platform} | Division: ${e.division} | To: ${e.receivedTo} | By: ${e.receivedBy} | Photos: ${links}`;
     })
     .join('\n');
 }
@@ -171,12 +202,11 @@ export function exportEntriesToExcel(entries: EquipmentEntry[]): string {
     'Received By',
     'Notes',
     'Photos Count',
-    'Photo Links',
+    'Photo Links / Status',
   ];
 
   const dataRows = entries.map((item, idx) => {
     const sources = getEntryPhotoSources(item);
-    const linksText = getEntryPhotoLinksText(item);
     return [
       idx + 1,
       item.date || '',
@@ -189,19 +219,20 @@ export function exportEntriesToExcel(entries: EquipmentEntry[]): string {
       item.receivedBy || '',
       item.notes || '',
       sources.length,
-      linksText || 'No Photo',
+      getEntryPhotoLinksText(item),
     ];
   });
 
   const allRows = [headers, ...dataRows];
   const xmlRows = allRows
-    .map((row) => {
+    .map((row, rIdx) => {
+      const styleAttr = rIdx === 0 ? ' ss:StyleID="HeaderStyle"' : '';
       const cells = row
         .map((cell) => {
           if (typeof cell === 'number') {
-            return `<Cell><Data ss:Type="Number">${cell}</Data></Cell>`;
+            return `<Cell${styleAttr}><Data ss:Type="Number">${cell}</Data></Cell>`;
           }
-          return `<Cell><Data ss:Type="String">${escapeXml(cell)}</Data></Cell>`;
+          return `<Cell${styleAttr}><Data ss:Type="String">${escapeXml(cell)}</Data></Cell>`;
         })
         .join('');
       return `<Row>${cells}</Row>`;
@@ -212,6 +243,12 @@ export function exportEntriesToExcel(entries: EquipmentEntry[]): string {
 <?mso-application progid="Excel.Sheet"?>
 <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="HeaderStyle">
+      <Font ss:Bold="1" ss:Color="#FFFFFF"/>
+      <Interior ss:Color="#1E3A5F" ss:Pattern="Solid"/>
+    </Style>
+  </Styles>
   <Worksheet ss:Name="Register">
     <Table>
       ${xmlRows}
@@ -318,8 +355,8 @@ function fitWithinBox(
   const safeH = Math.max(1, naturalH);
   const ratio = Math.min(maxW / safeW, maxH / safeH, 1);
   return {
-    drawW: Math.max(24, Number((safeW * ratio).toFixed(2))),
-    drawH: Math.max(24, Number((safeH * ratio).toFixed(2))),
+    drawW: Math.max(28, Number((safeW * ratio).toFixed(2))),
+    drawH: Math.max(28, Number((safeH * ratio).toFixed(2))),
   };
 }
 
@@ -328,12 +365,13 @@ export function exportEntriesToPdf(entries: EquipmentEntry[]): string {
 
   const pageWidth = 612;
   const pageHeight = 842;
-  const marginLeft = 40;
-  const topY = 795;
-  const bottomLimit = 60;
+  const marginLeft = 36;
+  const contentWidth = pageWidth - marginLeft * 2;
+  const topY = 796;
+  const bottomLimit = 62;
   const lineHeight = 14;
-  const maxImgW = 140;
-  const maxImgH = 95;
+  const maxImgW = 160;
+  const maxImgH = 110;
 
   interface PageStream {
     ops: string[];
@@ -349,8 +387,6 @@ export function exportEntriesToPdf(entries: EquipmentEntry[]): string {
     img: ExtractedPdfImage;
   }> = [];
 
-  // Reserve object numbers:
-  // 1 = Catalog, 2 = Pages, 3 = Font F1
   let nextObjNum = 4;
   const fontObjNum = 3;
 
@@ -362,23 +398,95 @@ export function exportEntriesToPdf(entries: EquipmentEntry[]): string {
     }
   };
 
-  const addTextLine = (text: string, fontSize = 10) => {
-    ensureSpace(lineHeight);
+  const drawHorizontalRule = (yPos: number, r = 0.75, g = 0.8, b = 0.86, width = 0.8) => {
     const page = pages[currentPageIdx];
-    const safe = escapePdfText(text);
     page.ops.push(
-      `BT /F1 ${fontSize} Tf ${marginLeft} ${cursorY.toFixed(2)} Td (${safe}) Tj ET`
+      `q ${r} ${g} ${b} RG ${width} w ${marginLeft} ${yPos.toFixed(2)} m ${(marginLeft + contentWidth).toFixed(2)} ${yPos.toFixed(2)} l S Q`
     );
-    cursorY -= lineHeight;
   };
 
-  addTextLine('EntryPro - Lifting Equipment Register', 13);
-  addTextLine(
-    `Generated: ${new Date().toISOString()} | Records: ${entries.length}`,
-    9
+  const drawHeaderBanner = (yPos: number, height: number) => {
+    const page = pages[currentPageIdx];
+    const bottomY = yPos - height + 8;
+    page.ops.push(
+      `q 0.12 0.23 0.37 rg ${marginLeft} ${bottomY.toFixed(2)} ${contentWidth} ${height} re f Q`
+    );
+  };
+
+  const addTitleBanner = (title: string, subtitle: string) => {
+    ensureSpace(46);
+    drawHeaderBanner(cursorY, 36);
+    const page = pages[currentPageIdx];
+    page.ops.push(
+      `q 1 1 1 rg BT /F1 13 Tf ${(marginLeft + 10).toFixed(2)} ${(cursorY - 6).toFixed(2)} (${escapePdfText(title)}) Tj ET Q`
+    );
+    page.ops.push(
+      `q 0.85 0.9 0.96 rg BT /F1 8.5 Tf ${(marginLeft + 10).toFixed(2)} ${(cursorY - 20).toFixed(2)} (${escapePdfText(subtitle)}) Tj ET Q`
+    );
+    cursorY -= 44;
+  };
+
+  const addTextLine = (
+    text: string,
+    options?: {
+      fontSize?: number;
+      indent?: number;
+      r?: number;
+      g?: number;
+      b?: number;
+      extraSpaceAfter?: number;
+    }
+  ) => {
+    const fontSize = options?.fontSize ?? 9.5;
+    const indent = options?.indent ?? 0;
+    const r = options?.r ?? 0.12;
+    const g = options?.g ?? 0.15;
+    const b = options?.b ?? 0.2;
+    const extraAfter = options?.extraSpaceAfter ?? 0;
+
+    ensureSpace(lineHeight + extraAfter);
+    const page = pages[currentPageIdx];
+    const safe = escapePdfText(text);
+    const xPos = marginLeft + indent;
+    page.ops.push(
+      `q ${r} ${g} ${b} rg BT /F1 ${fontSize} Tf ${xPos.toFixed(2)} ${cursorY.toFixed(2)} Td (${safe}) Tj ET Q`
+    );
+    cursorY -= lineHeight + extraAfter;
+  };
+
+  const addWrappedLines = (
+    prefixLabel: string,
+    valueText: string,
+    options?: {
+      fontSize?: number;
+      indent?: number;
+      maxChars?: number;
+      r?: number;
+      g?: number;
+      b?: number;
+    }
+  ) => {
+    const fontSize = options?.fontSize ?? 9.5;
+    const indent = options?.indent ?? 8;
+    const maxChars = options?.maxChars ?? 86;
+    const combined = `${prefixLabel}${valueText}`;
+    const wrapped = wrapPdfText(combined, maxChars);
+
+    wrapped.forEach((line, i) => {
+      addTextLine(i === 0 ? line : `   ${line}`, {
+        fontSize,
+        indent,
+        r: options?.r ?? 0.14,
+        g: options?.g ?? 0.18,
+        b: options?.b ?? 0.24,
+      });
+    });
+  };
+
+  addTitleBanner(
+    'EntryPro - Lifting Equipment Register',
+    `Generated: ${new Date().toLocaleString('en-GB')}  |  Total Records: ${entries.length}`
   );
-  addTextLine('------------------------------------------------------------', 9);
-  cursorY -= 4;
 
   entries.forEach((entry, idx) => {
     const sources = getEntryPhotoSources(entry);
@@ -390,26 +498,54 @@ export function exportEntriesToPdf(entries: EquipmentEntry[]): string {
       .map(parseDataUrlImage)
       .filter((img): img is ExtractedPdfImage => img !== null);
 
-    ensureSpace(lineHeight * 4);
-    addTextLine(
-      `${idx + 1}. WO: ${entry.workOrderNumber || '-'} | Asset: ${entry.assetId || '-'} | Date: ${entry.date || '-'}`
+    ensureSpace(lineHeight * 5 + 14);
+
+    // Record section header bar
+    const sectionTop = cursorY + 4;
+    const page = pages[currentPageIdx];
+    page.ops.push(
+      `q 0.93 0.95 0.98 rg ${marginLeft} ${(sectionTop - 16).toFixed(2)} ${contentWidth} 18 re f Q`
     );
+    drawHorizontalRule(sectionTop + 2, 0.2, 0.35, 0.55, 1);
+
     addTextLine(
-      `   Platform: ${entry.platform || '-'} | Division: ${entry.division || '-'}`
+      `#${idx + 1}   |   Work Order: ${entry.workOrderNumber || '-'}   |   Asset ID: ${entry.assetId || '-'}   |   Date: ${entry.date || '-'}`,
+      { fontSize: 10, indent: 6, r: 0.08, g: 0.18, b: 0.34, extraSpaceAfter: 3 }
     );
-    addTextLine(
-      `   To: ${entry.receivedTo || '-'} | By: ${entry.receivedBy || '-'} | Phone: ${entry.phone || '-'}`
+
+    addWrappedLines(
+      'Platform / Facility: ',
+      `${entry.platform || '-'}    |    Division: ${entry.division || '-'}`,
+      { indent: 8, maxChars: 88 }
     );
+
+    addWrappedLines(
+      'Received To: ',
+      `${entry.receivedTo || '-'}    |    Received By: ${entry.receivedBy || '-'}    |    Phone: ${entry.phone || '-'}`,
+      { indent: 8, maxChars: 88 }
+    );
+
     if (entry.notes) {
-      addTextLine(`   Notes: ${entry.notes}`);
+      addWrappedLines('Notes: ', entry.notes, {
+        indent: 8,
+        maxChars: 88,
+        r: 0.25,
+        g: 0.28,
+        b: 0.34,
+      });
     }
 
     if (urlSources.length > 0) {
       urlSources.forEach((url, uIdx) => {
-        addTextLine(`   Photo Link ${uIdx + 1}: ${url}`, 9);
+        addWrappedLines(`Photo Link ${uIdx + 1}: `, url, {
+          fontSize: 8.5,
+          indent: 8,
+          maxChars: 96,
+          r: 0.09,
+          g: 0.34,
+          b: 0.62,
+        });
       });
-    } else if (sources.length > 0 && embeddedImages.length === 0) {
-      addTextLine(`   Photos: ${sources.length} attached`, 9);
     }
 
     embeddedImages.forEach((img, imgIdx) => {
@@ -419,28 +555,58 @@ export function exportEntriesToPdf(entries: EquipmentEntry[]): string {
         maxImgW,
         maxImgH
       );
-      ensureSpace(drawH + 14);
+      ensureSpace(drawH + 26);
+
+      addTextLine(`Attached Photo #${imgIdx + 1}:`, {
+        fontSize: 8.5,
+        indent: 8,
+        r: 0.3,
+        g: 0.35,
+        b: 0.42,
+        extraSpaceAfter: 2,
+      });
 
       imageCounter += 1;
       const xObjName = `/Im${imageCounter}`;
       const imgObjNum = nextObjNum++;
       imageObjects.push({ objNum: imgObjNum, img });
 
-      const page = pages[currentPageIdx];
-      page.xObjects.push({ name: xObjName, objNum: imgObjNum });
+      const currentPage = pages[currentPageIdx];
+      currentPage.xObjects.push({ name: xObjName, objNum: imgObjNum });
 
+      const imgX = marginLeft + 8;
       const imgBottomY = cursorY - drawH;
-      page.ops.push(
-        `q ${drawW} 0 0 ${drawH} ${marginLeft} ${imgBottomY.toFixed(2)} cm ${xObjName} Do Q`
-      );
-      cursorY = imgBottomY - 10;
 
-      if (imgIdx === embeddedImages.length - 1) {
-        cursorY -= 4;
-      }
+      // Subtle border around image
+      currentPage.ops.push(
+        `q 0.72 0.76 0.82 RG 0.8 w ${(imgX - 2).toFixed(2)} ${(imgBottomY - 2).toFixed(2)} ${(drawW + 4).toFixed(2)} ${(drawH + 4).toFixed(2)} re S Q`
+      );
+      currentPage.ops.push(
+        `q ${drawW} 0 0 ${drawH} ${imgX.toFixed(2)} ${imgBottomY.toFixed(2)} cm ${xObjName} Do Q`
+      );
+
+      cursorY = imgBottomY - 12;
     });
 
-    cursorY -= 6;
+    cursorY -= 4;
+    drawHorizontalRule(cursorY + 6, 0.82, 0.85, 0.89, 0.7);
+    cursorY -= 8;
+  });
+
+  // Add page footer and page numbers to every page
+  const totalPages = pages.length;
+  pages.forEach((page, idx) => {
+    const footerY = 34;
+    page.ops.push(
+      `q 0.78 0.82 0.88 RG 0.6 w ${marginLeft} ${(footerY + 12).toFixed(2)} m ${(marginLeft + contentWidth).toFixed(2)} ${(footerY + 12).toFixed(2)} l S Q`
+    );
+    page.ops.push(
+      `q 0.42 0.47 0.55 rg BT /F1 8 Tf ${marginLeft} ${footerY} Td (${escapePdfText('EntryPro - Lifting Equipment Register')}) Tj ET Q`
+    );
+    const pageLabel = `Page ${idx + 1} of ${totalPages}`;
+    page.ops.push(
+      `q 0.42 0.47 0.55 rg BT /F1 8 Tf ${(marginLeft + contentWidth - 58).toFixed(2)} ${footerY} Td (${escapePdfText(pageLabel)}) Tj ET Q`
+    );
   });
 
   // Build PDF objects
