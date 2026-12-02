@@ -7,12 +7,6 @@ import {
   onSnapshot,
   setDoc,
 } from 'firebase/firestore';
-import {
-  getDownloadURL,
-  getStorage,
-  ref,
-  uploadString,
-} from 'firebase/storage';
 import { EquipmentEntry } from '../types/register';
 
 const firebaseConfig = {
@@ -25,9 +19,11 @@ const firebaseConfig = {
   measurementId: 'G-N59GWHXYMM',
 };
 
+const CLOUDINARY_CLOUD_NAME = 'YOUR_CLOUD_NAME';
+const CLOUDINARY_UPLOAD_PRESET = 'YOUR_UPLOAD_PRESET';
+
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app);
-export const storage = getStorage(app);
 
 export function subscribeToWorkspaceEntries(
   workspaceCode: string,
@@ -64,24 +60,47 @@ function removeUndefinedDeep<T>(value: T): T {
   return value;
 }
 
-function getExtensionFromDataUrl(dataUrl: string): string {
-  const match = /^data:image\/([a-zA-Z0-9.+-]+);base64,/i.exec(dataUrl);
-  if (!match) return 'jpg';
-  const subtype = match[1].toLowerCase();
-  if (subtype.includes('png')) return 'png';
-  if (subtype.includes('webp')) return 'webp';
-  return 'jpg';
+function isCloudinaryConfigured(): boolean {
+  return (
+    Boolean(CLOUDINARY_CLOUD_NAME) &&
+    CLOUDINARY_CLOUD_NAME !== 'YOUR_CLOUD_NAME' &&
+    Boolean(CLOUDINARY_UPLOAD_PRESET) &&
+    CLOUDINARY_UPLOAD_PRESET !== 'YOUR_UPLOAD_PRESET'
+  );
 }
 
-async function resolvePhotoUrls(
+async function uploadToCloudinary(dataUrl: string, folder: string): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', dataUrl);
+  formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+  formData.append('folder', folder);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`,
+    {
+      method: 'POST',
+      body: formData,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(`Cloudinary upload failed (${response.status})`);
+  }
+
+  const result = await response.json();
+  return (result.secure_url as string) || dataUrl;
+}
+
+async function resolvePhotosForFirestore(
   workspaceCode: string,
   entryId: string,
   photos: string[]
 ): Promise<string[]> {
   const limited = photos.slice(0, 2);
+  const folder = `entrypro/${workspaceCode}/${entryId}`;
 
   const resolved = await Promise.all(
-    limited.map(async (photo, index) => {
+    limited.map(async (photo) => {
       const trimmed = typeof photo === 'string' ? photo.trim() : '';
       if (!trimmed) return '';
 
@@ -90,11 +109,18 @@ async function resolvePhotoUrls(
       }
 
       if (trimmed.startsWith('data:image/')) {
-        const ext = getExtensionFromDataUrl(trimmed);
-        const filePath = `workspaces/${workspaceCode}/entries/${entryId}/photo_${index + 1}_${Date.now()}.${ext}`;
-        const storageRef = ref(storage, filePath);
-        await uploadString(storageRef, trimmed, 'data_url');
-        return await getDownloadURL(storageRef);
+        if (isCloudinaryConfigured()) {
+          try {
+            return await uploadToCloudinary(trimmed, folder);
+          } catch (error) {
+            console.warn('Cloudinary upload skipped, falling back to inline data:', error);
+          }
+        }
+        // Firestore document limit is 1MB; keep inline image only if reasonably sized
+        if (trimmed.length < 750_000) {
+          return trimmed;
+        }
+        return '';
       }
 
       return trimmed;
@@ -104,21 +130,25 @@ async function resolvePhotoUrls(
   return resolved.filter(Boolean);
 }
 
-export async function syncEntryToCloud(workspaceCode: string, entry: EquipmentEntry) {
+export async function syncEntryToCloud(
+  workspaceCode: string,
+  entry: EquipmentEntry
+): Promise<EquipmentEntry> {
   const cleanCode = workspaceCode.trim().toUpperCase();
-  if (!cleanCode) return;
+  if (!cleanCode) return entry;
 
   const rawPhotos = Array.isArray(entry.photos) ? entry.photos : [];
-  const uploadedPhotoUrls = await resolvePhotoUrls(cleanCode, entry.id, rawPhotos);
+  const cloudPhotos = await resolvePhotosForFirestore(cleanCode, entry.id, rawPhotos);
 
   const safeEntry = removeUndefinedDeep({
     ...entry,
     notes: entry.notes ?? '',
-    photos: uploadedPhotoUrls,
+    photos: cloudPhotos,
   });
 
   const docRef = doc(db, 'workspaces', cleanCode, 'entries', entry.id);
   await setDoc(docRef, safeEntry, { merge: true });
+  return safeEntry;
 }
 
 export async function deleteEntryFromCloud(workspaceCode: string, entryId: string) {
